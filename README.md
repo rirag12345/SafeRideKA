@@ -1,0 +1,73 @@
+# SafeRideKA
+
+Eine TypeScript- und React-Leaflet-Anwendung zur Fahrradnavigation in Karlsruhe. Routen werden
+über den offenen OSRM-Fahrradserver von OpenStreetMap Deutschland berechnet und
+anhand lokaler GeoJSON-Unfallstellen eingefärbt.
+
+## Start
+
+```bash
+npm install
+npm run dev
+```
+
+Typen separat prüfen:
+
+```bash
+npm run typecheck
+```
+
+Der Befehl startet parallel die Vite-Webanwendung und die SQLite-API. Die
+Anwendung ist unter der von Vite angezeigten URL erreichbar. Für einen
+Produktionsbuild und den anschließenden Start:
+
+```bash
+npm run build
+npm start
+```
+
+Die Produktionsanwendung läuft standardmäßig unter `http://127.0.0.1:3001`.
+
+## Funktionen
+
+- Karlsruhe als initialer Kartenbereich
+- Adresssuche über Nominatim
+- Start- und Zielauswahl direkt auf der Karte
+- Fahrradrouting über `routing.openstreetmap.de/routed-bike`
+- Unfallpunkte als zuschaltbare Leaflet-Layer
+- Segmentweise Routenfarbe abhängig von Unfällen im Umkreis von 70 Metern
+- Responsive Darstellung für Desktop und Mobilgeräte
+
+## Unfalldaten
+
+Beim ersten Start werden die **Demonstrationsdaten** aus
+`public/data/karlsruhe-accidents.geojson` in `data/saferide-ka.sqlite`
+importiert. Der API-Endpunkt `/api/accidents` liefert sie als
+GeoJSON-FeatureCollection aus.
+
+SQLite besitzt keinen eigenen JSON-Spaltentyp. Die Felder `properties_json`
+und `geometry_json` werden deshalb als `TEXT` gespeichert. `CHECK
+(json_valid(...))` verhindert ungültiges JSON; Abfragen können die SQLite-
+JSON-Funktionen wie `json_extract` verwenden. Für fachlich belastbare Ergebnisse
+muss die Tabelle mit verifizierten Daten gefüllt werden. Ein Feature besitzt
+Point-Geometrie und folgende Properties:
+
+```json
+{
+  "id": "eindeutige-id",
+  "count": 3,
+  "year": 2025,
+  "category": "Radverkehr",
+  "street": "Straßenname"
+}
+```
+
+Der Wert `count` gibt die Anzahl der Unfälle am Standort an. Die Farben und
+Zusammenfassungen werden direkt daraus berechnet.
+
+## Externe Dienste
+
+Kacheln stammen von OpenStreetMap, Adressen werden über Nominatim gesucht und
+Routen über den öffentlichen Fahrrad-OSRM-Endpunkt berechnet. Eine produktive
+Veröffentlichung benötigt geeignete Nutzungsbedingungen, Rate-Limiting, Caching
+und gegebenenfalls eigene oder vertraglich abgesicherte Dienste.
