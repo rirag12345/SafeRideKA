@@ -1,6 +1,6 @@
 import type { LatLng, LatLngExpression } from 'leaflet';
 import L from 'leaflet';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import {
 	CircleMarker,
 	GeoJSON,
@@ -14,16 +14,16 @@ import {
 	useMap,
 	useMapEvents,
 } from 'react-leaflet';
-import type { AccidentFeature, Coordinates, PickMode, RoutePoint, RouteSegment } from '../types';
+import type {
+	AccidentFeature,
+	Coordinates,
+	PickMode,
+	RoutePoint,
+	RouteSegment,
+} from '../../shared/types';
 import { colorForAccidents } from '../lib/geo';
-import {
-	boundaryContainsPoint,
-	DEFAULT_MAP_ZOOM,
-	KARLSRUHE_BOUNDS,
-	KARLSRUHE_CENTER,
-	loadKarlsruheBoundary,
-	type KarlsruheBoundary,
-} from '../config/map';
+import { DEFAULT_MAP_ZOOM, KARLSRUHE_BOUNDS, KARLSRUHE_CENTER } from '../config/map';
+import { boundaryContainsPoint, type PolygonCollection } from '../../shared/geometry';
 import { useZoomOutReset } from '../hooks/useZoomOutReset';
 
 const markerIcon = (fill: string) =>
@@ -37,7 +37,7 @@ const markerIcon = (fill: string) =>
 interface MapInteractionProps {
 	onMapClick: (position: LatLng) => void;
 	pickMode: PickMode | null;
-	boundary: KarlsruheBoundary | null;
+	boundary: PolygonCollection | null;
 }
 
 function ZoomOutReset() {
@@ -79,7 +79,7 @@ function FitRoute({
 	boundary,
 }: {
 	coordinates: Coordinates[];
-	boundary: KarlsruheBoundary | null;
+	boundary: PolygonCollection | null;
 }) {
 	const map = useMap();
 
@@ -103,7 +103,7 @@ function FitRoute({
 	return null;
 }
 
-function BoundaryMask({ boundary }: { boundary: KarlsruheBoundary | null }) {
+function BoundaryMask({ boundary }: { boundary: PolygonCollection | null }) {
 	if (!boundary) return null;
 
 	const boundaryRings = boundary.features.flatMap(({ geometry }) =>
@@ -149,6 +149,7 @@ interface RideMapProps {
 	showAccidents: boolean;
 	pickMode: PickMode | null;
 	onMapClick: (position: LatLng) => void;
+	boundary: PolygonCollection | null;
 }
 
 export function RideMap({
@@ -160,17 +161,9 @@ export function RideMap({
 	showAccidents,
 	pickMode,
 	onMapClick,
+	boundary,
 }: RideMapProps) {
 	const leafletCoordinates: LatLngExpression[] = routeCoordinates.map(({ lat, lng }) => [lat, lng]);
-	const [boundary, setBoundary] = useState<KarlsruheBoundary | null>(null);
-
-	useEffect(() => {
-		void loadKarlsruheBoundary()
-			.then(setBoundary)
-			.catch((error: unknown) => {
-				console.error(error);
-			});
-	}, []);
 
 	return (
 		<MapContainer
@@ -210,10 +203,18 @@ export function RideMap({
 			))}
 
 			{routeCoordinates.length > 0 && (
-				<Polyline
-					positions={leafletCoordinates}
-					pathOptions={{ color: '#ffffff', opacity: 0.7, weight: 3, interactive: false }}
-				/>
+				<>
+					{routeSegments.length === 0 && (
+						<Polyline
+							positions={leafletCoordinates}
+							pathOptions={{ color: '#697773', weight: 7 }}
+						/>
+					)}
+					<Polyline
+						positions={leafletCoordinates}
+						pathOptions={{ color: '#ffffff', opacity: 0.7, weight: 3, interactive: false }}
+					/>
+				</>
 			)}
 
 			{showAccidents &&

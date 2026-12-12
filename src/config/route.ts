@@ -1,4 +1,4 @@
-import type { RoutePoint } from '../types';
+import type { RoutePoint } from '../../shared/types';
 
 export const DEFAULT_START: RoutePoint = {
 	lat: 48.9935,

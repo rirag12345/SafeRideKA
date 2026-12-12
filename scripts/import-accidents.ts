@@ -1,23 +1,16 @@
-import Database from 'better-sqlite3';
-import {createReadStream, mkdirSync, readdirSync, readFileSync} from 'node:fs';
-import {dirname, extname, join, resolve} from 'node:path';
-import {createInterface} from 'node:readline';
-import {fileURLToPath} from 'node:url';
-import {serverConfig} from '../server/config';
-import {boundaryContainsPoint, type PolygonCollection} from '../src/lib/geometry';
+import { createReadStream, readdirSync, readFileSync } from 'node:fs';
+import { extname, join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
+import { getDatabasePath, projectRoot } from '../server/config';
+import { openDatabase, replaceAccidents } from '../server/database';
+import { boundaryContainsPoint, parsePolygonCollection } from '../shared/geometry';
+import type { AccidentFeature } from '../shared/types';
 
-const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sourceRoot = process.argv[2] ? resolve(process.argv[2]) : join(projectRoot, 'data');
-const databasePath = serverConfig.databasePath;
-const boundary = JSON.parse(
-	readFileSync(join(projectRoot, 'public/data/karlsruhe.geojson'), 'utf8'),
-) as PolygonCollection;
-
-interface AccidentRow {
-	id: string;
-	properties: string;
-	geometry: string;
-}
+const databasePath = getDatabasePath();
+const boundary = parsePolygonCollection(
+	JSON.parse(readFileSync(join(projectRoot, 'public/data/karlsruhe.geojson'), 'utf8')),
+);
 
 const categoryNames: Record<string, string> = {
 	'1': 'Unfall mit Getöteten',
@@ -54,21 +47,20 @@ function parseDelimitedLine(line: string): string[] {
 
 function parseNumber(value: string, column: string, file: string, lineNumber: number): number {
 	const parsed = Number(value.replace(',', '.'));
-	if (!Number.isFinite(parsed)) {
+	if (!value.trim() || !Number.isFinite(parsed)) {
 		throw new Error(`${file}:${lineNumber}: Ungültiger Wert in "${column}": "${value}"`);
 	}
 	return parsed;
 }
 
 function sourceFiles(): string[] {
-	return readdirSync(sourceRoot, {withFileTypes: true})
+	return readdirSync(sourceRoot, { withFileTypes: true })
 		.filter((entry) => entry.isDirectory() && /^\d{4}$/.test(entry.name))
 		.sort((left, right) => left.name.localeCompare(right.name))
 		.flatMap((yearDirectory) =>
-			readdirSync(join(sourceRoot, yearDirectory.name), {withFileTypes: true})
+			readdirSync(join(sourceRoot, yearDirectory.name), { withFileTypes: true })
 				.filter(
-					(entry) =>
-						entry.isFile() && ['.csv', '.txt'].includes(extname(entry.name).toLowerCase()),
+					(entry) => entry.isFile() && ['.csv', '.txt'].includes(extname(entry.name).toLowerCase()),
 				)
 				.map((entry) => join(sourceRoot, yearDirectory.name, entry.name)),
 		);
@@ -83,10 +75,10 @@ function isKarlsruhe(record: Record<string, string>): boolean {
 	);
 }
 
-async function readAccidents(file: string): Promise<AccidentRow[]> {
-	const records: AccidentRow[] = [];
-	const input = createReadStream(file, {encoding: 'utf8'});
-	const lines = createInterface({input, crlfDelay: Infinity});
+async function readAccidents(file: string): Promise<AccidentFeature[]> {
+	const records: AccidentFeature[] = [];
+	const input = createReadStream(file, { encoding: 'utf8' });
+	const lines = createInterface({ input, crlfDelay: Infinity });
 	let columns: string[] | undefined;
 	let lineNumber = 0;
 
@@ -126,16 +118,16 @@ async function readAccidents(file: string): Promise<AccidentRow[]> {
 		}
 
 		records.push({
-			id: `${year}-${sourceId}`,
-			properties: JSON.stringify({
+			type: 'Feature',
+			properties: {
 				id: `${year}-${sourceId}`,
 				count: 1,
 				year,
-				month: Number(record.UMONAT),
+				month: parseNumber(record.UMONAT, 'UMONAT', file, lineNumber),
 				category: categoryNames[record.UKATEGORIE] ?? `Kategorie ${record.UKATEGORIE}`,
 				street: 'Straßenname nicht enthalten',
-			}),
-			geometry: JSON.stringify({type: 'Point', coordinates: [longitude, latitude]}),
+			},
+			geometry: { type: 'Point', coordinates: [longitude, latitude] },
 		});
 	}
 
@@ -148,7 +140,7 @@ async function importAccidents(): Promise<void> {
 		throw new Error(`Keine CSV- oder TXT-Dateien unter ${sourceRoot}/YYYY gefunden.`);
 	}
 
-	const accidents: AccidentRow[] = [];
+	const accidents: AccidentFeature[] = [];
 	for (const file of files) {
 		const imported = await readAccidents(file);
 		accidents.push(...imported);
@@ -159,35 +151,9 @@ async function importAccidents(): Promise<void> {
 		throw new Error('Keine Karlsruher Fahrradunfälle in den Quelldateien gefunden.');
 	}
 
-	mkdirSync(dirname(databasePath), {recursive: true});
-	const database = new Database(databasePath);
-	database.pragma('foreign_keys = ON');
-	database.exec(`
-		CREATE TABLE IF NOT EXISTS accidents
-		(
-			id              TEXT PRIMARY KEY,
-			properties_json TEXT NOT NULL CHECK (json_valid(properties_json)),
-			geometry_json   TEXT NOT NULL CHECK (
-				json_valid(geometry_json)
-					AND json_extract(geometry_json, '$.type') = 'Point'
-					AND json_array_length(geometry_json, '$.coordinates') = 2
-				),
-			created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-		);
-	`);
-
-	const insert = database.prepare(`
-		INSERT INTO accidents (id, properties_json, geometry_json)
-		VALUES (@id, @properties, @geometry)
-	`);
-	const replace = database.transaction((records: AccidentRow[]) => {
-		// clear existing DB records before inserting new ones
-		database.prepare('DELETE FROM accidents').run();
-		for (const record of records) insert.run(record);
-	});
-
+	const database = openDatabase(databasePath);
 	try {
-		replace(accidents);
+		replaceAccidents(database, accidents);
 	} finally {
 		database.close();
 	}

@@ -22,7 +22,8 @@ export function RoutePlannerMap({ planner }: { planner: RoutePlanner }) {
 				start={planner.start}
 				end={planner.end}
 				routeCoordinates={planner.routeCoordinates}
-				routeSegments={planner.analysis.segments}
+				routeSegments={planner.analysis?.segments ?? []}
+				boundary={planner.boundary}
 				accidents={planner.accidents}
 				showAccidents={planner.showAccidents}
 				pickMode={planner.pickMode}
@@ -31,6 +32,7 @@ export function RoutePlannerMap({ planner }: { planner: RoutePlanner }) {
 			<MapOverlays
 				showAccidents={planner.showAccidents}
 				onShowAccidentsChange={planner.setShowAccidents}
+				analysisAvailable={planner.analysis !== null}
 			/>
 		</Box>
 	);

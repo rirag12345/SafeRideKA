@@ -1,17 +1,17 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import {serverConfig} from './server/config';
+import { getApiProxyTarget } from './server/config';
 
 export default defineConfig({
 	plugins: [react()],
 	server: {
 		proxy: {
-			'/api': serverConfig.apiProxyTarget,
+			'/api': getApiProxyTarget(),
 		},
 	},
 	preview: {
 		proxy: {
-			'/api': serverConfig.apiProxyTarget,
+			'/api': getApiProxyTarget(),
 		},
 	},
 });

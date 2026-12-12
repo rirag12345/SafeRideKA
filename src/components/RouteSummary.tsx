@@ -1,10 +1,10 @@
-import { Box, Chip, Divider, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Chip, Divider, Paper, Stack, Typography } from '@mui/material';
 import { formatDistance, formatDuration } from '../lib/geo';
-import type { OsrmRoute, RouteAnalysis } from '../types';
+import type { OsrmRoute, RouteAnalysis } from '../../shared/types';
 
 interface RouteSummaryProps {
 	route: OsrmRoute;
-	analysis: RouteAnalysis;
+	analysis: RouteAnalysis | null;
 }
 
 export function RouteSummary({ route, analysis }: RouteSummaryProps) {
@@ -21,43 +21,49 @@ export function RouteSummary({ route, analysis }: RouteSummaryProps) {
 				<Metric value={formatDuration(route.duration)} label="Fahrzeit" />
 				<Metric value={formatDistance(route.distance)} label="Entfernung" divided />
 			</Box>
-			<Paper
-				variant="outlined"
-				sx={{
-					display: 'flex',
-					alignItems: 'center',
-					gap: 1.5,
-					mt: 2.25,
-					p: 1.625,
-					borderColor: '#f2e0ba',
-					bgcolor: '#fffaf0',
-				}}
-			>
-				<Box
+			{analysis ? (
+				<Paper
+					variant="outlined"
 					sx={{
-						display: 'grid',
-						placeItems: 'center',
-						flexShrink: 0,
-						width: 30,
-						height: 30,
-						borderRadius: 1.125,
-						bgcolor: '#e5a53c',
-						color: 'common.white',
-						fontFamily: 'serif',
-						fontWeight: 700,
+						display: 'flex',
+						alignItems: 'center',
+						gap: 1.5,
+						mt: 2.25,
+						p: 1.625,
+						borderColor: '#f2e0ba',
+						bgcolor: '#fffaf0',
 					}}
 				>
-					!
-				</Box>
-				<Stack spacing={0.25}>
-					<Typography variant="caption" sx={{ fontWeight: 700, color: '#5b4828' }}>
-						{analysis.nearbyAccidents} Unfälle entlang der Route
-					</Typography>
-					<Typography variant="caption" sx={{ color: '#9a8055' }}>
-						Innerhalb von 70 m · {analysis.affectedLocations} Stellen
-					</Typography>
-				</Stack>
-			</Paper>
+					<Box
+						sx={{
+							display: 'grid',
+							placeItems: 'center',
+							flexShrink: 0,
+							width: 30,
+							height: 30,
+							borderRadius: 1.125,
+							bgcolor: '#e5a53c',
+							color: 'common.white',
+							fontFamily: 'serif',
+							fontWeight: 700,
+						}}
+					>
+						!
+					</Box>
+					<Stack spacing={0.25}>
+						<Typography variant="caption" sx={{ fontWeight: 700, color: '#5b4828' }}>
+							{analysis.nearbyAccidents} Unfälle entlang der Route
+						</Typography>
+						<Typography variant="caption" sx={{ color: '#9a8055' }}>
+							Innerhalb von 70 m · {analysis.affectedLocations} Stellen
+						</Typography>
+					</Stack>
+				</Paper>
+			) : (
+				<Alert severity="warning" sx={{ mt: 2.25 }}>
+					Unfalldaten nicht verfügbar. Die Route ist noch nicht auf Unfallhäufungen geprüft.
+				</Alert>
+			)}
 		</Box>
 	);
 }

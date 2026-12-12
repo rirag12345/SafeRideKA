@@ -1,4 +1,4 @@
-import type { AccidentFeature, Coordinates, RouteAnalysis, RouteSegment } from '../types';
+import type { AccidentFeature, Coordinates, RouteAnalysis, RouteSegment } from '../../shared/types';
 
 const EARTH_RADIUS_METERS = 6_371_000;
 

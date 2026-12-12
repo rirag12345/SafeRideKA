@@ -1,9 +1,11 @@
-import type {LatLng} from 'leaflet';
-import {useCallback, useEffect, useMemo, useState} from 'react';
-import {DEFAULT_END, DEFAULT_START} from '../config/route';
-import {analyzeRoute} from '../lib/geo';
-import {geocodeAddress, loadAccidents, requestBicycleRoute} from '../lib/routing';
-import type {AccidentFeature, OsrmRoute, PickMode, RoutePoint} from '../types';
+import type { LatLng } from 'leaflet';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DEFAULT_END, DEFAULT_START } from '../config/route';
+import { analyzeRoute } from '../lib/geo';
+import { geocodeAddress, loadAccidents, requestBicycleRoute } from '../lib/routing';
+import type { AccidentFeature, OsrmRoute, PickMode, RoutePoint } from '../../shared/types';
+import type { PolygonCollection } from '../../shared/geometry';
+import { loadKarlsruheBoundary } from '../lib/boundary';
 
 function getErrorMessage(error: unknown, fallback: string): string {
 	return error instanceof Error ? error.message : fallback;
@@ -15,61 +17,109 @@ export function useRoutePlanner() {
 	const [startLabel, setStartLabel] = useState(DEFAULT_START.label);
 	const [endLabel, setEndLabel] = useState(DEFAULT_END.label);
 	const [route, setRoute] = useState<OsrmRoute | null>(null);
-	const [accidents, setAccidents] = useState<AccidentFeature[]>([]);
+	const [accidents, setAccidents] = useState<AccidentFeature[] | null>(null);
+	const [boundary, setBoundary] = useState<PolygonCollection | null>(null);
+	const [accidentsError, setAccidentsError] = useState('');
+	const [boundaryError, setBoundaryError] = useState('');
 	const [showAccidents, setShowAccidents] = useState(true);
 	const [pickMode, setPickMode] = useState<PickMode | null>(null);
-	const [loading, setLoading] = useState(false);
+	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState('');
+	const activeRequest = useRef<AbortController | null>(null);
 
-	useEffect(() => {
-		loadAccidents()
-			.then((collection) => setAccidents(collection.features))
-			.catch((loadError: unknown) =>
-				setError(getErrorMessage(loadError, 'Unfalldaten konnten nicht geladen werden.')),
-			);
-
-		requestBicycleRoute(DEFAULT_START, DEFAULT_END)
-			.then(setRoute)
-			.catch((routeError: unknown) =>
-				setError(getErrorMessage(routeError, 'Die Route konnte nicht berechnet werden.')),
-			);
-	}, []);
-
-	const routeCoordinates = useMemo(
-		() => route?.geometry.coordinates.map(([lng, lat]) => ({lat, lng})) ?? [],
-		[route],
-	);
-	const analysis = useMemo(
-		() => analyzeRoute(routeCoordinates, accidents),
-		[accidents, routeCoordinates],
-	);
-
-	const calculateRoute = useCallback(
-		async (providedStart?: RoutePoint, providedEnd?: RoutePoint) => {
+	const runRoute = useCallback(
+		async (resolvePoints: (signal: AbortSignal) => Promise<[RoutePoint, RoutePoint]>) => {
+			activeRequest.current?.abort();
+			const controller = new AbortController();
+			activeRequest.current = controller;
+			const { signal } = controller;
 			setLoading(true);
 			setError('');
+			setRoute(null);
 
 			try {
-				const [resolvedStart, resolvedEnd] =
-					providedStart && providedEnd
-						? [providedStart, providedEnd]
-						: await Promise.all([
-							startLabel === start.label ? start : geocodeAddress(startLabel),
-							endLabel === end.label ? end : geocodeAddress(endLabel),
-						]);
-
+				const [resolvedStart, resolvedEnd] = await resolvePoints(signal);
+				signal.throwIfAborted();
+				const nextRoute = await requestBicycleRoute(resolvedStart, resolvedEnd, signal);
+				signal.throwIfAborted();
 				setStart(resolvedStart);
 				setEnd(resolvedEnd);
 				setStartLabel(resolvedStart.label);
 				setEndLabel(resolvedEnd.label);
-				setRoute(await requestBicycleRoute(resolvedStart, resolvedEnd));
+				setRoute(nextRoute);
 			} catch (routeError: unknown) {
-				setError(getErrorMessage(routeError, 'Die Route konnte nicht berechnet werden.'));
+				if (!signal.aborted) {
+					setError(getErrorMessage(routeError, 'Die Route konnte nicht berechnet werden.'));
+				}
 			} finally {
-				setLoading(false);
+				if (!signal.aborted) setLoading(false);
 			}
 		},
-		[end, endLabel, start, startLabel],
+		[],
+	);
+
+	useEffect(() => {
+		const controller = new AbortController();
+		let active = true;
+		loadAccidents(controller.signal)
+			.then((collection) => {
+				if (active) setAccidents(collection.features);
+			})
+			.catch((loadError: unknown) => {
+				if (active)
+					setAccidentsError(
+						getErrorMessage(loadError, 'Unfalldaten konnten nicht geladen werden.'),
+					);
+			});
+		void loadKarlsruheBoundary()
+			.then((collection) => {
+				if (active) setBoundary(collection);
+			})
+			.catch((loadError: unknown) => {
+				if (active)
+					setBoundaryError(
+						getErrorMessage(loadError, 'Die Stadtgrenze konnte nicht geladen werden.'),
+					);
+			});
+		const routeController = new AbortController();
+		activeRequest.current = routeController;
+		requestBicycleRoute(DEFAULT_START, DEFAULT_END, routeController.signal)
+			.then((initialRoute) => {
+				if (!routeController.signal.aborted) setRoute(initialRoute);
+			})
+			.catch((routeError: unknown) => {
+				if (!routeController.signal.aborted) {
+					setError(getErrorMessage(routeError, 'Die Route konnte nicht berechnet werden.'));
+				}
+			})
+			.finally(() => {
+				if (!routeController.signal.aborted) setLoading(false);
+			});
+		return () => {
+			active = false;
+			controller.abort();
+			activeRequest.current?.abort();
+		};
+	}, []);
+
+	const routeCoordinates = useMemo(
+		() => route?.geometry.coordinates.map(([lng, lat]) => ({ lat, lng })) ?? [],
+		[route],
+	);
+	const analysis = useMemo(
+		() => (accidents === null ? null : analyzeRoute(routeCoordinates, accidents)),
+		[accidents, routeCoordinates],
+	);
+
+	const calculateRoute = useCallback(
+		(providedStart?: RoutePoint, providedEnd?: RoutePoint) =>
+			runRoute((signal) =>
+				Promise.all([
+					providedStart ?? resolvePoint(startLabel, start, signal),
+					providedEnd ?? resolvePoint(endLabel, end, signal),
+				]),
+			),
+		[end, endLabel, start, startLabel, runRoute],
 	);
 
 	const handleMapClick = useCallback(
@@ -81,6 +131,10 @@ export function useRoutePlanner() {
 			};
 
 			if (pickMode === 'start') {
+				activeRequest.current?.abort();
+				setLoading(false);
+				setError('');
+				setRoute(null);
 				setStart(point);
 				setStartLabel(point.label);
 				setPickMode('end');
@@ -91,19 +145,21 @@ export function useRoutePlanner() {
 				setEnd(point);
 				setEndLabel(point.label);
 				setPickMode(null);
-				void calculateRoute(start, point);
+				void calculateRoute(undefined, point);
 			}
 		},
-		[calculateRoute, pickMode, start],
+		[calculateRoute, pickMode],
 	);
 
 	const swapRoute = useCallback(() => {
 		setStart(end);
 		setEnd(start);
-		setStartLabel(end.label);
-		setEndLabel(start.label);
-		void calculateRoute(end, start);
-	}, [calculateRoute, end, start]);
+		setStartLabel(endLabel);
+		setEndLabel(startLabel);
+		void runRoute((signal) =>
+			Promise.all([resolvePoint(endLabel, end, signal), resolvePoint(startLabel, start, signal)]),
+		);
+	}, [end, endLabel, start, startLabel, runRoute]);
 
 	return {
 		start,
@@ -113,11 +169,12 @@ export function useRoutePlanner() {
 		route,
 		routeCoordinates,
 		analysis,
-		accidents,
+		accidents: accidents ?? [],
+		boundary,
 		showAccidents,
 		pickMode,
 		loading,
-		error,
+		error: [error, accidentsError, boundaryError].filter(Boolean).join(' '),
 		setStartLabel,
 		setEndLabel,
 		setShowAccidents,
@@ -126,4 +183,12 @@ export function useRoutePlanner() {
 		handleMapClick,
 		swapRoute,
 	};
+}
+
+function resolvePoint(
+	label: string,
+	point: RoutePoint,
+	signal: AbortSignal,
+): RoutePoint | Promise<RoutePoint> {
+	return label === point.label ? point : geocodeAddress(label, signal);
 }
