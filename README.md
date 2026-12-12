@@ -6,7 +6,11 @@ anhand lokaler GeoJSON-Unfallstellen eingefärbt.
 
 ## Start
 
+Kopieren Sie die Vorlage `.env.sample` nach `.env` und passen Sie bei Bedarf Host,
+Port, SQLite-Pfad, erlaubte Origins und externe Dienst-URLs dort an.
+
 ```bash
+cp .env.sample .env
 npm install
 npm run dev
 ```
@@ -27,6 +31,18 @@ npm start
 ```
 
 Die Produktionsanwendung läuft standardmäßig unter `http://127.0.0.1:3001`.
+
+Laufen Frontend und API unter verschiedenen Origins, werden beide Werte in `.env`
+gesetzt:
+
+```env
+VITE_API_BASE_URL=https://api.example.de
+CORS_ORIGINS=https://app.example.de
+```
+
+`CORS_ORIGINS` akzeptiert mehrere Origins als komma-getrennte Liste. Requests ohne
+`Origin`-Header bleiben möglich. Bei gemeinsam ausgeliefertem Frontend und API
+bleibt `VITE_API_BASE_URL` leer.
 
 ## Funktionen
 

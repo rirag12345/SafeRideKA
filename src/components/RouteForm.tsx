@@ -110,7 +110,7 @@ function RouteInput({ label, value, onChange, onPick, color }: RouteInputProps) 
 			placeholder={`${label}punkt`}
 			onChange={(event) => onChange(event.target.value)}
 			slotProps={{
-				htmlInput: { style: { fontSize: 13, fontWeight: 650 } },
+				htmlInput: { style: { fontSize: 16, fontWeight: 650 } },
 				input: {
 					startAdornment: (
 						<InputAdornment position="start">

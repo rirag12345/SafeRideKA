@@ -29,7 +29,8 @@ export function MapOverlays({ showAccidents, onShowAccidentsChange }: MapOverlay
 					...overlaySx,
 					top: { xs: 12, md: 22 },
 					right: { xs: 12, md: 22 },
-					px: 1.875,
+					maxWidth: 'calc(100% - 24px)',
+					px: {xs: 1.25, sm: 1.875},
 					py: 1.25,
 				}}
 			>
@@ -57,8 +58,8 @@ export function MapOverlays({ showAccidents, onShowAccidentsChange }: MapOverlay
 					...overlaySx,
 					right: { xs: 12, md: 22 },
 					bottom: { xs: 22, md: 28 },
-					width: 230,
-					p: 2,
+					width: {xs: 'min(230px, calc(100% - 24px))', sm: 230},
+					p: {xs: 1.5, sm: 2},
 				}}
 			>
 				<Typography variant="caption" sx={{ fontWeight: 700 }}>
@@ -67,7 +68,14 @@ export function MapOverlays({ showAccidents, onShowAccidentsChange }: MapOverlay
 				<Stack direction="row" sx={{ justifyContent: 'space-between', mt: 1.5 }}>
 					{LEGEND_ITEMS.map((item) => (
 						<Stack key={item.label} spacing={0.5} sx={{ alignItems: 'center' }}>
-							<Box sx={{ width: 39, height: 6, borderRadius: 3, bgcolor: item.color }} />
+							<Box
+								sx={{
+									width: {xs: 32, sm: 39},
+									height: 6,
+									borderRadius: 3,
+									bgcolor: item.color,
+								}}
+							/>
 							<Typography variant="caption" sx={{ fontSize: 9 }}>
 								{item.label}
 							</Typography>

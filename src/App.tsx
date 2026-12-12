@@ -12,19 +12,27 @@ export default function App() {
 	}
 
 	return (
-		<Box component="main" sx={{minHeight: '100vh', px: {md: '4vw'}, pb: {md: 7}}}>
+		<Box
+			component="main"
+			sx={{
+				minHeight: '100dvh',
+				px: {md: 'clamp(16px, 4vw, 64px)'},
+				pb: {md: 3},
+			}}
+		>
 			<AppHeader/>
 
 			<Paper
 				component="section"
 				elevation={4}
 				sx={{
-					display: {xs: 'flex', sm: 'grid'},
-					flexDirection: 'column-reverse',
-					minHeight: {sm: 'calc(100vh - 72px)', md: 'calc(100vh - 128px)'},
+					display: {xs: 'flex', md: 'grid'},
+					flexDirection: 'column',
+					minHeight: {md: 'calc(100dvh - 116px)'},
+					height: {md: 'calc(100dvh - 116px)'},
 					gridTemplateColumns: {
-						sm: '340px minmax(0, 1fr)',
-						md: 'minmax(300px, 390px) minmax(0, 1fr)',
+						md: 'minmax(320px, 360px) minmax(0, 1fr)',
+						lg: 'minmax(340px, 390px) minmax(0, 1fr)',
 					},
 					overflow: 'hidden',
 					border: 1,

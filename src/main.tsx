@@ -1,10 +1,10 @@
-import React from 'react';
+import {StrictMode} from 'react';
 import ReactDOM from 'react-dom/client';
-import { CssBaseline, ThemeProvider } from '@mui/material';
+import {CssBaseline, ThemeProvider} from '@mui/material';
 import 'leaflet/dist/leaflet.css';
 import './styles.css';
 import App from './App';
-import { theme } from './theme';
+import {theme} from './theme';
 
 const rootElement = document.getElementById('root');
 
@@ -13,10 +13,10 @@ if (!rootElement) {
 }
 
 ReactDOM.createRoot(rootElement).render(
-	<React.StrictMode>
+	<StrictMode>
 		<ThemeProvider theme={theme}>
-			<CssBaseline />
-			<App />
+			<CssBaseline/>
+			<App/>
 		</ThemeProvider>
-	</React.StrictMode>,
+	</StrictMode>,
 );

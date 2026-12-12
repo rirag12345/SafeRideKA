@@ -1,7 +1,7 @@
-import { Alert, Box, Button, Chip, Stack, Typography } from '@mui/material';
-import type { useRoutePlanner } from '../hooks/useRoutePlanner';
-import { RouteForm } from './RouteForm';
-import { RouteSummary } from './RouteSummary';
+import {Alert, Box, Button, Typography} from '@mui/material';
+import type {useRoutePlanner} from '../hooks/useRoutePlanner';
+import {RouteForm} from './RouteForm';
+import {RouteSummary} from './RouteSummary';
 
 type RoutePlanner = ReturnType<typeof useRoutePlanner>;
 
@@ -10,7 +10,7 @@ interface RoutePlannerSidebarProps {
 	onCalculate: () => void;
 }
 
-export function RoutePlannerSidebar({ planner, onCalculate }: RoutePlannerSidebarProps) {
+export function RoutePlannerSidebar({planner, onCalculate}: RoutePlannerSidebarProps) {
 	return (
 		<Box
 			component="aside"
@@ -18,11 +18,13 @@ export function RoutePlannerSidebar({ planner, onCalculate }: RoutePlannerSideba
 				position: 'relative',
 				zIndex: 2,
 				bgcolor: 'background.paper',
-				px: 3,
-				py: { xs: 4.5, sm: 4, md: 'clamp(28px, 4vw, 52px)' },
+				px: {xs: 2, sm: 3},
+				py: {xs: 3, sm: 4, md: 'clamp(24px, 3vw, 44px)'},
+				overflowY: {md: 'auto'},
+				overscrollBehavior: {md: 'contain'},
 			}}
 		>
-			<Intro />
+			<Intro/>
 
 			<RouteForm
 				startLabel={planner.startLabel}
@@ -39,7 +41,7 @@ export function RoutePlannerSidebar({ planner, onCalculate }: RoutePlannerSideba
 			{planner.pickMode && (
 				<Alert
 					severity="info"
-					sx={{ mt: 1.75 }}
+					sx={{mt: 1.75}}
 					action={
 						<Button color="inherit" size="small" onClick={() => planner.setPickMode(null)}>
 							Abbrechen
@@ -52,13 +54,13 @@ export function RoutePlannerSidebar({ planner, onCalculate }: RoutePlannerSideba
 			)}
 
 			{planner.error && (
-				<Alert severity="error" sx={{ mt: 1.75 }}>
+				<Alert severity="error" sx={{mt: 1.75}}>
 					{planner.error}
 				</Alert>
 			)}
 
-			{planner.route && <RouteSummary route={planner.route} analysis={planner.analysis} />}
-			<DataNote />
+			{planner.route && <RouteSummary route={planner.route} analysis={planner.analysis}/>}
+			{/*<DataNote/>*/}
 		</Box>
 	);
 }
@@ -83,36 +85,36 @@ function Intro() {
 				variant="h2"
 				sx={{
 					fontWeight: 750,
-					fontSize: { xs: 42, md: 50 },
+					fontSize: {xs: 'clamp(36px, 11vw, 46px)', md: 'clamp(42px, 3.5vw, 50px)'},
 					lineHeight: 0.98,
 					letterSpacing: -2.4,
 				}}
 			>
 				Finde deinen
-				<br />
+				<br/>
 				<Box
 					component="em"
-					sx={{ fontFamily: 'Georgia, serif', fontWeight: 400, color: 'primary.main' }}
+					sx={{fontFamily: 'Georgia, serif', fontWeight: 400, color: 'primary.main'}}
 				>
 					sicheren
 				</Box>{' '}
 				Weg.
 			</Typography>
-			<Typography variant="body2" sx={{ mt: 2.5, mb: 3.75, maxWidth: 310, lineHeight: 1.6 }}>
+			<Typography variant="body2" sx={{mt: 2.5, mb: 3.75, maxWidth: 310, lineHeight: 1.6}}>
 				Plane deine Route und erkenne Unfallhäufungen schon bevor du losfährst.
 			</Typography>
 		</Box>
 	);
 }
 
-function DataNote() {
-	return (
-		<Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', mt: 3 }}>
-			<Chip label="Demo" size="small" color="primary" variant="outlined" />
-			<Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.5 }}>
-				Unfalldaten sind derzeit Beispieldaten. Vor einer Echt-Nutzung durch verifizierte Daten
-				ersetzen.
-			</Typography>
-		</Stack>
-	);
-}
+// function DataNote() {
+// 	return (
+// 		<Stack direction="row" spacing={1} sx={{alignItems: 'flex-start', mt: 3}}>
+// 			<Chip label="Demo" size="small" color="primary" variant="outlined"/>
+// 			<Typography variant="caption" sx={{color: 'text.secondary', lineHeight: 1.5}}>
+// 				Unfalldaten sind derzeit Beispieldaten. Vor einer Echt-Nutzung durch verifizierte Daten
+// 				ersetzen.
+// 			</Typography>
+// 		</Stack>
+// 	);
+// }

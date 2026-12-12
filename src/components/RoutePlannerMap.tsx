@@ -11,7 +11,8 @@ export function RoutePlannerMap({ planner }: { planner: RoutePlanner }) {
 			component="section"
 			sx={{
 				position: 'relative',
-				minHeight: { xs: 460, sm: 720, md: 650 },
+				minHeight: { xs: 'clamp(360px, 58dvh, 520px)', sm: 'clamp(440px, 60dvh, 620px)' },
+				height: { md: '100%' },
 				overflow: 'hidden',
 				bgcolor: '#dfe8df',
 				cursor: planner.pickMode ? 'crosshair' : 'auto',

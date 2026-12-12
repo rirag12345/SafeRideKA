@@ -1,4 +1,5 @@
 import type { AccidentCollection, OsrmRoute, OsrmRouteResponse, RoutePoint } from '../types';
+import {environment} from '../config/env';
 import { boundaryContainsPoint, loadKarlsruheBoundary } from '../config/map';
 
 interface NominatimResult {
@@ -8,7 +9,7 @@ interface NominatimResult {
 }
 
 export async function loadAccidents(): Promise<AccidentCollection> {
-	const response = await fetch('/api/accidents');
+	const response = await fetch(`${environment.apiBaseUrl}/api/accidents`);
 	if (!response.ok) {
 		throw new Error('Unfalldaten konnten nicht geladen werden.');
 	}
@@ -25,7 +26,7 @@ export async function geocodeAddress(query: string): Promise<RoutePoint> {
 		viewbox: '8.28,49.08,8.54,48.95',
 		'accept-language': 'de',
 	});
-	const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`);
+	const response = await fetch(`${environment.nominatimBaseUrl}/search?${params}`);
 
 	if (!response.ok) {
 		throw new Error('Die Adresssuche ist momentan nicht verfügbar.');
@@ -53,7 +54,7 @@ export async function geocodeAddress(query: string): Promise<RoutePoint> {
 export async function requestBicycleRoute(start: RoutePoint, end: RoutePoint): Promise<OsrmRoute> {
 	const coordinates = `${start.lng},${start.lat};${end.lng},${end.lat}`;
 	const response = await fetch(
-		`https://routing.openstreetmap.de/routed-bike/route/v1/driving/${coordinates}?overview=full&geometries=geojson&steps=false`,
+		`${environment.routingBaseUrl}/route/v1/driving/${coordinates}?overview=full&geometries=geojson&steps=false`,
 	);
 
 	if (!response.ok) {

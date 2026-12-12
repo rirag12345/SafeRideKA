@@ -45,6 +45,20 @@ function ZoomOutReset() {
 	return null;
 }
 
+function ResizeMap() {
+	const map = useMap();
+
+	useEffect(() => {
+		const container = map.getContainer();
+		const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+		observer.observe(container);
+
+		return () => observer.disconnect();
+	}, [map]);
+
+	return null;
+}
+
 function MapInteractions({ onMapClick, pickMode, boundary }: MapInteractionProps) {
 	useMapEvents({
 		click(event) {
@@ -176,6 +190,7 @@ export function RideMap({
 			/>
 			<MapInteractions onMapClick={onMapClick} pickMode={pickMode} boundary={boundary} />
 			<ZoomOutReset />
+			<ResizeMap />
 			<FitRoute coordinates={routeCoordinates} boundary={boundary} />
 
 			{routeSegments.map((segment, index) => (

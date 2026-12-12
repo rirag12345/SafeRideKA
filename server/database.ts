@@ -1,11 +1,9 @@
 import Database from 'better-sqlite3';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { AccidentCollection, AccidentFeature } from '../src/types';
+import { projectRoot, serverConfig } from './config';
 
-const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const databasePath = process.env.SQLITE_PATH ?? resolve(projectRoot, 'data', 'saferide-ka.sqlite');
 const seedPath = resolve(projectRoot, 'public/data/karlsruhe-accidents.geojson');
 
 interface AccidentRecord {
@@ -15,8 +13,8 @@ interface AccidentRecord {
 }
 
 export function openDatabase(): Database.Database {
-  mkdirSync(dirname(databasePath), { recursive: true });
-  const database = new Database(databasePath);
+  mkdirSync(dirname(serverConfig.databasePath), { recursive: true });
+  const database = new Database(serverConfig.databasePath);
   database.pragma('journal_mode = WAL');
   database.pragma('foreign_keys = ON');
 

@@ -3,11 +3,12 @@ import {createReadStream, mkdirSync, readdirSync, readFileSync} from 'node:fs';
 import {dirname, extname, join, resolve} from 'node:path';
 import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
+import {serverConfig} from '../server/config';
 import {boundaryContainsPoint, type PolygonCollection} from '../src/lib/geometry';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sourceRoot = process.argv[2] ? resolve(process.argv[2]) : join(projectRoot, 'data');
-const databasePath = process.env.SQLITE_PATH ?? join(sourceRoot, 'saferide-ka.sqlite');
+const databasePath = serverConfig.databasePath;
 const boundary = JSON.parse(
 	readFileSync(join(projectRoot, 'public/data/karlsruhe.geojson'), 'utf8'),
 ) as PolygonCollection;
