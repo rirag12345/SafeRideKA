@@ -45,6 +45,20 @@ Beim ersten Start werden die **Demonstrationsdaten** aus
 importiert. Der API-Endpunkt `/api/accidents` liefert sie als
 GeoJSON-FeatureCollection aus.
 
+Die jährlichen Quelldateien können unter `data/<Jahr>/` als CSV oder TXT
+abgelegt und mit folgendem Befehl importiert werden:
+
+```bash
+npm run import:accidents
+```
+
+Der Import verwendet ein Semikolon als Trennzeichen und deutsche Dezimalkommas,
+filtert auf Karlsruhe (`ULAND=08`, `UREGBEZ=2`, `UKREIS=12`,
+`UGEMEINDE=000`), die Polygonkante aus `public/data/karlsruhe.geojson` sowie
+Fahrradunfälle (`IstRad=1`). Bestehende Einträge werden erst nach erfolgreicher
+Prüfung der Quelldateien atomar ersetzt. Die Daten bleiben als Tabellenfelder
+bzw. JSON in SQLite gespeichert; GeoJSON wird erst über die API erzeugt.
+
 SQLite besitzt keinen eigenen JSON-Spaltentyp. Die Felder `properties_json`
 und `geometry_json` werden deshalb als `TEXT` gespeichert. `CHECK
 (json_valid(...))` verhindert ungültiges JSON; Abfragen können die SQLite-

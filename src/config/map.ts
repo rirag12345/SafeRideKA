@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import type {FeatureCollection, Polygon} from 'geojson';
+export { boundaryContainsPoint } from '../lib/geometry';
 
 export const KARLSRUHE_CENTER = L.latLng(49.009, 8.404);
 export const DEFAULT_MAP_ZOOM = 12;
@@ -23,39 +24,4 @@ export function loadKarlsruheBoundary(): Promise<KarlsruheBoundary> {
 	});
 
 	return boundaryPromise;
-}
-
-function ringContainsPoint(ring: number[][], longitude: number, latitude: number): boolean {
-	let inside = false;
-
-	for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index++) {
-		const [currentLng, currentLat] = ring[index];
-		const [previousLng, previousLat] = ring[previous];
-		const crossesLatitude =
-			currentLat > latitude !== previousLat > latitude;
-		const intersectionLongitude =
-			((previousLng - currentLng) * (latitude - currentLat)) /
-			(previousLat - currentLat) +
-			currentLng;
-
-		if (crossesLatitude && longitude < intersectionLongitude) {
-			inside = !inside;
-		}
-	}
-
-	return inside;
-}
-
-export function boundaryContainsPoint(
-	boundary: KarlsruheBoundary,
-	latitude: number,
-	longitude: number,
-): boolean {
-	return boundary.features.some(({geometry}) => {
-		const [outerRing, ...holes] = geometry.coordinates;
-		return (
-			ringContainsPoint(outerRing, longitude, latitude) &&
-			!holes.some((ring) => ringContainsPoint(ring, longitude, latitude))
-		);
-	});
 }
