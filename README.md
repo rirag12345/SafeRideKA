@@ -12,7 +12,9 @@ Port, SQLite-Pfad, erlaubte Origins und externe Dienst-URLs dort an.
 ```bash
 cp .env.sample .env
 npm install
-npm run dev
+npm run dev            # Backend und Frontend gemeinsam
+npm run dev:backend    # nur API
+npm run dev:frontend   # nur Vite
 ```
 
 Typen separat prüfen:
@@ -56,17 +58,36 @@ bleibt `VITE_API_BASE_URL` leer.
 
 ## Architektur
 
-Die Anwendung bleibt ein kleiner Monolith mit klaren Zuständigkeiten:
-`src/components` stellt die Oberfläche und Leaflet-Karte dar,
-`src/hooks/useRoutePlanner.ts` koordiniert Auswahl, Ladezustände und Routen,
-`src/lib` kapselt externe Requests und die Routenanalyse. `shared` enthält
-die gemeinsamen Datentypen, die GeoJSON-Unfallvalidierung und reine
-Polygongeometrie, ohne React-, Leaflet- oder Node-Abhängigkeiten.
+Das Projekt ist in drei klar getrennte Bereiche aufgeteilt, jeweils mit eigenem
+`tsconfig.json` und eigenen Tests:
 
-`server/app.ts` erzeugt die HTTP-Anwendung ohne Serverstart; `server/index.ts`
-übernimmt Start und Shutdown. `server/database.ts` ist die einzige Stelle für
-Schema, Index, Demo-Seeding und transaktionalen Datenersatz. API und Import
-nutzen dieselben Datenverträge und dieselbe Persistenzlogik. Konfiguration wird
+```text
+frontend/            React-/Leaflet-Webanwendung (Vite-Root)
+  src/api/           Zugriff auf die eigene Backend-API (Unfälle, Stadtgrenze)
+  src/services/      Externe Dienste: Nominatim (Geocoding), OSRM (Routing)
+  src/domain/        Reine Fachlogik: Routenanalyse, Risikostufen, Formatierung
+  src/hooks/         React-Zustand (useRoutePlanner, useReferenceData)
+  src/components/    UI-Komponenten
+  src/config/        Umgebungs-, Karten- und Routenkonfiguration
+backend/             Express-/SQLite-API
+  src/app.ts         HTTP-App (CORS, Fehlerbehandlung, optional statisches Frontend)
+  src/api.ts         API-Routen
+  src/database.ts    Schema, Index, Seeding und transaktionaler Datenersatz
+  src/resources.ts   Laden der Stadtgrenze und Demodaten aus backend/resources
+  src/import/        CSV-Import der Unfallatlas-Daten (CLI)
+  resources/         karlsruhe.geojson, karlsruhe-accidents.geojson
+shared/              Vertrag zwischen Frontend und Backend
+  src/               Datentypen, API-Pfade, GeoJSON-Validierung, Polygongeometrie
+```
+
+`shared` enthält weder React-, Leaflet- noch Node-/Express-Abhängigkeiten. Das
+Frontend importiert nie aus `backend`, das Backend nie aus `frontend`; ESLint
+(`no-restricted-imports`) erzwingt diese Grenzen. Alle Daten – auch die
+Stadtgrenze – liefert das Backend über `/api/accidents` und `/api/boundary`.
+
+`backend/src/app.ts` erzeugt die HTTP-Anwendung ohne Serverstart;
+`backend/src/index.ts` übernimmt Start und Shutdown. API und Import nutzen
+dieselben Datenverträge und dieselbe Persistenzlogik. Konfiguration wird
 bedarfsgerecht gelesen: Der Import benötigt nur `SQLITE_PATH`, Vite nur
 `API_PROXY_TARGET`; die Serverparameter werden erst beim API-Start verlangt.
 
@@ -78,7 +99,7 @@ fehlen, bleibt die Route grau und zeigt keine vermeintliche Null-Unfall-Bewertun
 Die Farbansicht bewertet die berechnete Fahrradroute; sie optimiert nicht selbst
 nach Unfallrisiko und garantiert keine sichere Strecke.
 
-Regressionsprüfungen für Datenvertrag, Transaktionen, API und Geometrie:
+Regressionsprüfungen (`shared/tests`, `backend/tests`, `frontend/tests`) für\nDatenvertrag, Transaktionen, API, Import, Geometrie und Routenanalyse:
 
 ```bash
 npm test
@@ -87,7 +108,7 @@ npm test
 ## Unfalldaten
 
 Beim ersten Start werden die **Demonstrationsdaten** aus
-`public/data/karlsruhe-accidents.geojson` in `data/saferide-ka.sqlite`
+`backend/resources/karlsruhe-accidents.geojson` in `data/saferide-ka.sqlite`
 importiert. Der API-Endpunkt `/api/accidents` liefert sie als
 GeoJSON-FeatureCollection aus.
 
@@ -100,7 +121,7 @@ npm run import:accidents
 
 Der Import verwendet ein Semikolon als Trennzeichen und deutsche Dezimalkommas,
 filtert auf Karlsruhe (`ULAND=08`, `UREGBEZ=2`, `UKREIS=12`,
-`UGEMEINDE=000`), die Polygonkante aus `public/data/karlsruhe.geojson` sowie
+`UGEMEINDE=000`), die Polygonkante aus `backend/resources/karlsruhe.geojson` sowie
 Fahrradunfälle (`IstRad=1`). Bestehende Einträge werden erst nach erfolgreicher
 Prüfung der Quelldateien atomar ersetzt. Die Daten bleiben als Tabellenfelder
 bzw. JSON in SQLite gespeichert; GeoJSON wird erst über die API erzeugt.
