@@ -19,6 +19,7 @@ export default defineConfig(({ mode }) => {
 		build: {
 			outDir: fileURLToPath(new URL('dist', import.meta.url)),
 			emptyOutDir: true,
+			chunkSizeWarningLimit: 700,
 		},
 		server: { proxy },
 		preview: { proxy },
