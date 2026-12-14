@@ -3,11 +3,13 @@ import { parseAccidentCollection } from '../../shared/accidents';
 import { environment } from '../config/env';
 import { boundaryContainsPoint } from '../../shared/geometry';
 import { loadKarlsruheBoundary } from './boundary';
+import { formatNominatimLabel } from './address';
 
 interface NominatimResult {
 	lat: string;
 	lon: string;
 	display_name: string;
+	address?: Record<string, unknown>;
 }
 
 export async function loadAccidents(signal?: AbortSignal): Promise<AccidentCollection> {
@@ -27,6 +29,7 @@ export async function geocodeAddress(query: string, signal?: AbortSignal): Promi
 		format: 'jsonv2',
 		limit: '1',
 		q: query,
+		addressdetails: '1',
 		bounded: '1',
 		viewbox: '8.28,49.08,8.54,48.95',
 		'accept-language': 'de',
@@ -60,7 +63,7 @@ export async function geocodeAddress(query: string, signal?: AbortSignal): Promi
 	return {
 		lat: latitude,
 		lng: longitude,
-		label: results[0].display_name.split(',').slice(0, 2).join(', '),
+		label: formatNominatimLabel(results[0]),
 	};
 }
 
@@ -100,7 +103,8 @@ function isNominatimResult(value: unknown): value is NominatimResult {
 		isRecord(value) &&
 		typeof value.lat === 'string' &&
 		typeof value.lon === 'string' &&
-		typeof value.display_name === 'string'
+		typeof value.display_name === 'string' &&
+		(value.address === undefined || isRecord(value.address))
 	);
 }
 
