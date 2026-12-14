@@ -7,7 +7,7 @@ interface MapOverlaysProps {
 	analysisAvailable: boolean;
 }
 
-const LEGEND_ITEMS = [...RISK_LEVELS].reverse();
+const LEGEND_ITEMS = RISK_LEVELS.toReversed();
 
 const overlaySx = {
 	position: 'absolute',

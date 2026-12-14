@@ -27,7 +27,7 @@ export default tseslint.config(
 	{
 		files: ['**/*.{ts,tsx}'],
 		extends: [eslint.configs.recommended, ...tseslint.configs.recommended],
-		languageOptions: { ecmaVersion: 2022 },
+		languageOptions: { ecmaVersion: 2025 },
 		rules: {
 			'@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
 		},
