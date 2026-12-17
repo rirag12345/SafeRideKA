@@ -1,5 +1,11 @@
-/** Radius around the route in which accidents are attributed to a segment. */
-export const ACCIDENT_RADIUS_METERS = 70;
+/**
+ * Maximum distance between an accident and the route line for the accident to count as being on
+ * the travelled street. The route follows the OSM street centerline; an urban street including
+ * cycle lanes and sidewalks is roughly 15–25 m wide (half-width ≈ 8–12 m), and Unfallatlas
+ * positions plus OSM geometry add a few meters of tolerance. 15 m covers the street itself while
+ * excluding parallel streets (typically 40+ m apart) and side streets beyond the intersection.
+ */
+export const ACCIDENT_RADIUS_METERS = 15;
 
 export const RISK_LEVELS = [
 	{ minAccidents: 6, color: '#d1493f', label: '6+' },

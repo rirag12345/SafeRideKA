@@ -1,8 +1,10 @@
 # SafeRideKA
 
 Bicycle navigation for Karlsruhe built with TypeScript, React and Leaflet. Routes come from the
-public OSRM bike server and are colored by the number of recorded bicycle accidents within 70 m
-of each segment.
+public OSRM bike server and are colored by the number of recorded bicycle accidents on each
+segment. An accident counts only if it lies on the travelled street itself, i.e. within 15 m of the
+route line (street half-width plus position tolerance), so parallel streets and side streets are
+not attributed to the route.
 
 ## Getting started
 
@@ -63,7 +65,14 @@ Each accident is a GeoJSON point feature:
 
 ## Notes
 
-- The coloring rates the calculated route; it does not optimize for safety and does not
-  guarantee a safe route.
+- **Sicherste Route** compares several candidate routes and shows the one with the fewest
+  accidents (tie-break: distance, then duration). Candidates are the OSRM route plus up to three
+  OSRM alternatives and – if the standard route has accidents – routes via four points beside the
+  direct A–B line (±15 % and ±30 % of its length), requested one after another; failed via
+  requests are ignored. The standard route is kept unless a candidate has strictly fewer
+  accidents; candidates more than 50 % longer than the standard route or riding a street back and
+  forth are discarded. The result is a heuristic and does not guarantee a safe route.
+- The coloring rates the calculated route on recorded accidents only; it does not guarantee a
+  safe route.
 - Map tiles (OpenStreetMap), geocoding (Nominatim) and routing (OSRM) use public services.
   Production use requires respecting their usage policies or running own instances.

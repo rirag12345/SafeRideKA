@@ -38,6 +38,8 @@ test('API serves GeoJSON and keeps unknown API paths out of the SPA fallback', a
 			headers: { Origin: 'https://evil.example' },
 		});
 		assert.equal(forbidden.status, 403);
+		const sameOrigin = await fetch(`${base}/planner`, { headers: { Origin: base } });
+		assert.equal(sameOrigin.status, 200);
 		const missing = await fetch(`${base}/api/missing`);
 		assert.equal(missing.status, 404);
 		assert.deepEqual(await missing.json(), { message: 'API-Endpunkt nicht gefunden.' });

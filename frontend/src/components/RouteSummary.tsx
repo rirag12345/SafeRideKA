@@ -1,14 +1,22 @@
 import { Alert, Box, Chip, Divider, Paper, Stack, Typography } from '@mui/material';
 import { ACCIDENT_RADIUS_METERS } from '../domain/accidentRisk';
-import { formatDistance, formatDuration } from '../domain/format';
-import type { OsrmRoute, RouteAnalysis } from '../types';
+import {
+	formatAccidentCount,
+	formatDistance,
+	formatDuration,
+	formatSignedDifference,
+} from '../domain/format';
+import type { OsrmRoute, RouteAnalysis, RouteComparison } from '../types';
 
 interface RouteSummaryProps {
 	route: OsrmRoute;
 	analysis: RouteAnalysis | null;
+	/** Only present if the route is the result of "Sicherste Route finden". */
+	comparison: RouteComparison | null;
 }
 
-export function RouteSummary({ route, analysis }: RouteSummaryProps) {
+export function RouteSummary({ route, analysis, comparison }: RouteSummaryProps) {
+	const isSafestRoute = comparison !== null;
 	return (
 		<Box component="section" sx={{ mt: 4 }} aria-label="Routenübersicht">
 			<Divider sx={{ mb: 3 }} />
@@ -16,7 +24,12 @@ export function RouteSummary({ route, analysis }: RouteSummaryProps) {
 				<Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
 					Deine Route
 				</Typography>
-				<Chip size="small" label="Fahrrad" color="primary" variant="outlined" />
+				<Chip
+					size="small"
+					label={isSafestRoute ? 'Sicherste Route' : 'Standardroute'}
+					color="primary"
+					variant={isSafestRoute ? 'filled' : 'outlined'}
+				/>
 			</Stack>
 			<Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', mt: 2.25 }}>
 				<Metric value={formatDuration(route.duration)} label="Fahrzeit" />
@@ -56,7 +69,8 @@ export function RouteSummary({ route, analysis }: RouteSummaryProps) {
 							{analysis.nearbyAccidents} Unfälle entlang der Route
 						</Typography>
 						<Typography variant="caption" sx={{ color: '#9a8055' }}>
-							Innerhalb von {ACCIDENT_RADIUS_METERS} m · {analysis.affectedLocations} Stellen
+							Direkt auf der Strecke (≤ {ACCIDENT_RADIUS_METERS} m) · {analysis.affectedLocations}{' '}
+							Stellen
 						</Typography>
 					</Stack>
 				</Paper>
@@ -65,7 +79,34 @@ export function RouteSummary({ route, analysis }: RouteSummaryProps) {
 					Unfalldaten nicht verfügbar. Die Route ist noch nicht auf Unfallhäufungen geprüft.
 				</Alert>
 			)}
+			{comparison && <ComparisonNote comparison={comparison} />}
 		</Box>
+	);
+}
+
+function ComparisonNote({ comparison }: { comparison: RouteComparison }) {
+	if (comparison.isStandardRoute) {
+		return (
+			<Alert severity="info" sx={{ mt: 1.5 }}>
+				{comparison.standardAccidents === 0
+					? 'Die Standardroute ist bereits unfallfrei – kein Umweg nötig.'
+					: 'Keine Alternative mit weniger Unfällen gefunden. Die Standardroute ist die sicherste Option.'}
+			</Alert>
+		);
+	}
+
+	return (
+		<Alert severity="success" sx={{ mt: 1.5 }}>
+			<Typography variant="caption" component="p" sx={{ fontWeight: 700 }}>
+				{formatAccidentCount(comparison.avoidedAccidents, 'Unfall', 'Unfälle')} weniger als die
+				Standardroute ({comparison.standardAccidents})
+			</Typography>
+			<Typography variant="caption" component="p">
+				{formatSignedDifference(comparison.extraDistance, formatDistance)} ·{' '}
+				{formatSignedDifference(comparison.extraDuration, formatDuration)} gegenüber der
+				Standardroute
+			</Typography>
+		</Alert>
 	);
 }
 

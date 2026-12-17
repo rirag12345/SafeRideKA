@@ -30,3 +30,16 @@ export interface RouteAnalysis {
 	nearbyAccidents: number;
 	affectedLocations: number;
 }
+
+export type RouteMode = 'standard' | 'safest';
+
+export interface RouteComparison {
+	/** True if no candidate was safer than the standard route. */
+	isStandardRoute: boolean;
+	standardAccidents: number;
+	avoidedAccidents: number;
+	/** Additional meters compared to the standard route (may be negative). */
+	extraDistance: number;
+	/** Additional seconds compared to the standard route (may be negative). */
+	extraDuration: number;
+}

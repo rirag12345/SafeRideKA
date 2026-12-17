@@ -1,15 +1,20 @@
 import { isFiniteNumber, isRecord } from '../../../shared/src/validation';
 import { environment } from '../config/env';
-import type { OsrmRoute, RoutePoint } from '../types';
+import type { Coordinates, OsrmRoute } from '../types';
 
-export async function requestBicycleRoute(
-	start: RoutePoint,
-	end: RoutePoint,
+/**
+ * Requests bicycle routes through the given waypoints. The first route is OSRM's recommendation;
+ * with `alternatives` OSRM may add that many more (only for routes without via points).
+ */
+export async function requestBicycleRoutes(
+	waypoints: Coordinates[],
 	signal?: AbortSignal,
-): Promise<OsrmRoute> {
-	const coordinates = `${start.lng},${start.lat};${end.lng},${end.lat}`;
+	alternatives = 0,
+): Promise<OsrmRoute[]> {
+	const coordinates = waypoints.map(({ lat, lng }) => `${lng},${lat}`).join(';');
+	const alternativesParameter = alternatives > 0 ? `&alternatives=${alternatives}` : '';
 	const response = await fetch(
-		`${environment.routingBaseUrl}/route/v1/driving/${coordinates}?overview=full&geometries=geojson&steps=false`,
+		`${environment.routingBaseUrl}/route/v1/driving/${coordinates}?overview=full&geometries=geojson&steps=false${alternativesParameter}`,
 		{ signal },
 	);
 
@@ -22,11 +27,11 @@ export async function requestBicycleRoute(
 		throw new Error('Zwischen diesen Punkten konnte keine Fahrradroute gefunden werden.');
 	}
 
-	const route: unknown = data.routes[0];
-	if (!isOsrmRoute(route)) {
+	const routes: unknown[] = data.routes;
+	if (!routes.every(isOsrmRoute)) {
 		throw new Error('Der Routing-Dienst hat ungültige Routendaten geliefert.');
 	}
-	return route;
+	return routes;
 }
 
 function isOsrmRoute(value: unknown): value is OsrmRoute {

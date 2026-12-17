@@ -13,3 +13,11 @@ export function formatDuration(seconds: number): string {
 export function formatAccidentCount(count: number, singular: string, plural: string): string {
 	return `${count} ${count === 1 ? singular : plural}`;
 }
+
+/** Signed difference, e.g. `+1,2 km` / `−350 m`, using a typographic minus. */
+export function formatSignedDifference(
+	value: number,
+	format: (absolute: number) => string,
+): string {
+	return `${value < 0 ? '−' : '+'}${format(Math.abs(value))}`;
+}

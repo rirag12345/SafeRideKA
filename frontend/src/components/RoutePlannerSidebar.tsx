@@ -30,6 +30,8 @@ export function RoutePlannerSidebar({ planner, onCalculate }: RoutePlannerSideba
 				onStartLabelChange={planner.setStartLabel}
 				onEndLabelChange={planner.setEndLabel}
 				onCalculate={onCalculate}
+				onFindSafest={() => void planner.calculateSafestRoute()}
+				safestAvailable={planner.safestRouteAvailable}
 				onSwap={planner.swapRoute}
 				onPickStart={() => planner.setPickMode('start')}
 				onPickEnd={() => planner.setPickMode('end')}
@@ -57,7 +59,13 @@ export function RoutePlannerSidebar({ planner, onCalculate }: RoutePlannerSideba
 				</Alert>
 			)}
 
-			{planner.route && <RouteSummary route={planner.route} analysis={planner.analysis} />}
+			{planner.route && (
+				<RouteSummary
+					route={planner.route}
+					analysis={planner.analysis}
+					comparison={planner.comparison}
+				/>
+			)}
 			{/*<DataNote/>*/}
 		</Box>
 	);

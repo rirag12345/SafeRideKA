@@ -91,7 +91,7 @@ export function MapOverlays({
 					</Typography>
 				)}
 				<Typography variant="caption" sx={{ display: 'block', mt: 1.25, fontSize: 8 }}>
-					Analyse im Umkreis von {ACCIDENT_RADIUS_METERS} Metern
+					Nur Unfälle direkt auf der Strecke (≤ {ACCIDENT_RADIUS_METERS} m)
 				</Typography>
 			</Paper>
 		</>

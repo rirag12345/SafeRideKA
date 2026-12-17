@@ -22,15 +22,16 @@ export function createApp({ database, boundary, corsOrigins, staticDir }: AppOpt
 	app.disable('x-powered-by');
 	app.use(express.json({ limit: '100kb' }));
 	app.use(
-		cors({
-			methods: ['GET', 'HEAD', 'OPTIONS'],
-			origin(origin, callback) {
-				if (!origin || corsOrigins.has(origin)) {
-					callback(null, true);
-					return;
-				}
-				callback(new ForbiddenOriginError(`Origin ist nicht erlaubt: ${origin}`));
-			},
+		cors((request, callback) => {
+			const origin = request.headers.origin;
+			// Browsers also send Origin for same-origin requests (e.g. module scripts when the frontend is served by this server).
+			const sameOrigin =
+				origin !== undefined && origin === `${request.protocol}://${request.headers.host}`;
+			if (!origin || sameOrigin || corsOrigins.has(origin)) {
+				callback(null, { methods: ['GET', 'HEAD', 'OPTIONS'], origin: true });
+				return;
+			}
+			callback(new ForbiddenOriginError(`Origin ist nicht erlaubt: ${origin}`));
 		}),
 	);
 

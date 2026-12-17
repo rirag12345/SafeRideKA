@@ -8,6 +8,8 @@ import {
 } from '@mui/material';
 import SwapVertIcon from '@mui/icons-material/SwapVert';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
+import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
+import type { RouteMode } from '../types';
 import { BikeIcon, SearchIcon } from './Icons';
 
 interface RouteFormProps {
@@ -16,13 +18,19 @@ interface RouteFormProps {
 	onStartLabelChange: (value: string) => void;
 	onEndLabelChange: (value: string) => void;
 	onCalculate: () => void;
+	onFindSafest: () => void;
+	safestAvailable: boolean;
 	onSwap: () => void;
 	onPickStart: () => void;
 	onPickEnd: () => void;
-	loading: boolean;
+	/** Which kind of route is currently being calculated, if any. */
+	loading: RouteMode | null;
 }
 
 export function RouteForm(props: RouteFormProps) {
+	const standardLoading = props.loading === 'standard';
+	const safestLoading = props.loading === 'safest';
+
 	return (
 		<Box
 			component="form"
@@ -79,14 +87,32 @@ export function RouteForm(props: RouteFormProps) {
 				fullWidth
 				type="submit"
 				variant="contained"
-				disabled={props.loading}
+				disabled={props.loading !== null}
 				startIcon={
-					props.loading ? <CircularProgress size={18} color="inherit" /> : <BikeIcon size={20} />
+					standardLoading ? <CircularProgress size={18} color="inherit" /> : <BikeIcon size={20} />
 				}
-				endIcon={!props.loading ? <SearchIcon /> : undefined}
+				endIcon={!standardLoading ? <SearchIcon /> : undefined}
 				sx={{ mt: 2, minHeight: 50 }}
 			>
-				{props.loading ? 'Route wird berechnet …' : 'Sichere Route finden'}
+				{standardLoading ? 'Route wird berechnet …' : 'Route finden'}
+			</Button>
+			<Button
+				fullWidth
+				type="button"
+				variant="outlined"
+				onClick={props.onFindSafest}
+				disabled={props.loading !== null || !props.safestAvailable}
+				title={
+					props.safestAvailable
+						? 'Vergleicht mehrere Routen und wählt die mit den wenigsten Unfällen'
+						: 'Ohne Unfalldaten nicht verfügbar'
+				}
+				startIcon={
+					safestLoading ? <CircularProgress size={18} color="inherit" /> : <ShieldOutlinedIcon />
+				}
+				sx={{ mt: 1.25, minHeight: 46 }}
+			>
+				{safestLoading ? 'Sicherste Route wird gesucht …' : 'Sicherste Route finden'}
 			</Button>
 		</Box>
 	);
