@@ -14,7 +14,13 @@ test('bicycle routes use the cycling routing profile', async () => {
 					{
 						distance: 100,
 						duration: 30,
-						geometry: { type: 'LineString', coordinates: [[8.4, 49], [8.401, 49.001]] },
+						geometry: {
+							type: 'LineString',
+							coordinates: [
+								[8.4, 49],
+								[8.401, 49.001],
+							],
+						},
 					},
 				],
 			}),
@@ -22,7 +28,10 @@ test('bicycle routes use the cycling routing profile', async () => {
 	};
 
 	try {
-		await requestBicycleRoutes([{ lat: 49, lng: 8.4 }, { lat: 49.001, lng: 8.401 }]);
+		await requestBicycleRoutes([
+			{ lat: 49, lng: 8.4 },
+			{ lat: 49.001, lng: 8.401 },
+		]);
 		assert.match(requestedUrl, /\/route\/v1\/cycling\//);
 	} finally {
 		globalThis.fetch = originalFetch;

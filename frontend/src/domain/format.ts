@@ -14,6 +14,11 @@ export function formatAccidentCount(count: number, singular: string, plural: str
 	return `${count} ${count === 1 ? singular : plural}`;
 }
 
+/** E.g. `2021–2024`, or `2024` for a single year. */
+export function formatYearRange(firstYear: number, lastYear: number): string {
+	return firstYear === lastYear ? `${firstYear}` : `${firstYear}–${lastYear}`;
+}
+
 /** Signed difference, e.g. `+1,2 km` / `−350 m`, using a typographic minus. */
 export function formatSignedDifference(
 	value: number,

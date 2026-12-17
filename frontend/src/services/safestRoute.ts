@@ -93,6 +93,8 @@ export function compareRoutes(standard: RatedRoute, safest: RatedRoute): RouteCo
 	return {
 		isStandardRoute: safest === standard,
 		standardAccidents: standard.accidents,
+		standardDistance: standard.route.distance,
+		standardDuration: standard.route.duration,
 		avoidedAccidents: standard.accidents - safest.accidents,
 		extraDistance: safest.route.distance - standard.route.distance,
 		extraDuration: safest.route.duration - standard.route.duration,

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_END, DEFAULT_START } from '../config/route';
+import { accidentPeriod } from '../domain/accidentRisk';
 import { analyzeRoute } from '../domain/routeAnalysis';
 import { geocodeAddress } from '../services/geocoding';
 import { requestBicycleRoutes } from '../services/routing';
@@ -111,6 +112,11 @@ export function useRoutePlanner() {
 		[accidents, routeCoordinates],
 	);
 
+	const period = useMemo(
+		() => (accidents === null ? null : accidentPeriod(accidents)),
+		[accidents],
+	);
+
 	const calculateRoute = useCallback(
 		(providedStart?: RoutePoint, providedEnd?: RoutePoint) =>
 			runRoute(
@@ -184,6 +190,7 @@ export function useRoutePlanner() {
 		comparison,
 		routeCoordinates,
 		analysis,
+		accidentPeriod: period,
 		accidents: accidents ?? [],
 		safestRouteAvailable: accidents !== null,
 		boundary: referenceData.boundary,

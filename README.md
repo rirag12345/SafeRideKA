@@ -2,7 +2,8 @@
 
 Bicycle navigation for Karlsruhe built with TypeScript, React and Leaflet. Routes come from the
 public OSRM bike server and are colored by the number of recorded bicycle accidents on each
-segment. An accident counts only if it lies on the travelled street itself, i.e. within 15 m of the
+segment, so riders can weigh a standard route against an accident-aware alternative. An accident counts only if it lies
+on the travelled street itself, i.e. within 15 m of the
 route line (street half-width plus position tolerance), so parallel streets and side streets are
 not attributed to the route.
 
@@ -37,7 +38,7 @@ frontend/   React/Leaflet app (Vite root)
   src/components/ UI
 backend/    Express/SQLite API
   src/            app, routes, database, CSV import
-  resources/      city boundary and demo accident data (GeoJSON)
+  resources/      city boundary (GeoJSON) and OSM road geometry
 shared/     contract between both sides: types, API routes, validation, geometry
 ```
 
@@ -51,13 +52,19 @@ TypeScript 7 yet.
 
 ## Accident data
 
-On first start, the demo data from `backend/resources/karlsruhe-accidents.geojson` is seeded
-into `data/saferide-ka.sqlite`. Real data from the German Unfallatlas can be placed in
+The accident database starts empty. Real data from the German Unfallatlas can be placed in
 `data/<year>/` (CSV/TXT, `;`-separated) and imported with `npm run import:accidents`. The import
 keeps only bicycle accidents inside the Karlsruhe city boundary and replaces existing data
-atomically after validation.
+atomically after validation. Street names are assigned locally from the bundled OSM road geometry:
+the nearest named road must be within 25 m, and close alternatives at intersections are left
+unnamed rather than guessed. The road snapshot is from 2026-12-17; historical street names and
+the exact accident location may differ from today's OSM data.
 
-Each accident is a GeoJSON point feature:
+The road geometry is derived from © OpenStreetMap contributors, available under the
+[Open Database License](https://www.openstreetmap.org/copyright). It was queried for named
+highways inside the Karlsruhe boundary with Overpass API.
+
+Each imported accident is a GeoJSON point feature:
 
 ```json
 { "id": "unique-id", "count": 3, "year": 2025, "category": "Radverkehr", "street": "Street" }
@@ -65,14 +72,18 @@ Each accident is a GeoJSON point feature:
 
 ## Notes
 
-- **Sicherste Route** compares several candidate routes and shows the one with the fewest
-  accidents (tie-break: distance, then duration). Candidates are the OSRM route plus up to three
-  OSRM alternatives and – if the standard route has accidents – routes via four points beside the
-  direct A–B line (±15 % and ±30 % of its length), requested one after another; failed via
-  requests are ignored. The standard route is kept unless a candidate has strictly fewer
-  accidents; candidates more than 50 % longer than the standard route or riding a street back and
-  forth are discarded. The result is a heuristic and does not guarantee a safe route.
-- The coloring rates the calculated route on recorded accidents only; it does not guarantee a
-  safe route.
+- SafeRideKA supports more deliberate route decisions; it does not promise the "safest route".
+  Recorded accidents are historical observations, not a risk per ride: without traffic volumes,
+  few or no recorded accidents do not mean a street is safe. The UI therefore states the covered
+  years of the accident data and this limitation next to every result.
+- **Unfallbewusste Route** compares several candidate routes and shows the one with the fewest
+  recorded accidents (tie-break: distance, then duration) side by side with the standard route (duration, length,
+  recorded accidents), so the detour is visible. Candidates are the OSRM route
+  plus up to three OSRM alternatives and – if the standard route has accidents – routes via four
+  points beside the direct A–B line (±15 % and ±30 % of its length), requested one after another;
+  failed via requests are ignored. The standard route is kept unless a candidate has strictly
+  fewer accidents; candidates more than 50 % longer than the standard route or riding a street
+  back and forth are discarded. Accidents are only counted; severity and recency are not weighted
+  yet.
 - Map tiles (OpenStreetMap), geocoding (Nominatim) and routing (OSRM) use public services.
   Production use requires respecting their usage policies or running own instances.

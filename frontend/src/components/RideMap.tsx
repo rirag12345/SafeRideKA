@@ -16,8 +16,7 @@ import {
 } from 'react-leaflet';
 import { boundaryContainsPoint } from '../../../shared/src/geometry';
 import type { AccidentFeature, PolygonCollection } from '../../../shared/src/types';
-import { DEFAULT_MAP_ZOOM, KARLSRUHE_BOUNDS, KARLSRUHE_CENTER } from '../config/map';
-import { colorForAccidents } from '../domain/accidentRisk';
+import { DEFAULT_MAP_ZOOM, KARLSRUHE_BOUNDS, KARLSRUHE_CENTER, MAX_MAP_ZOOM } from '../config/map';
 import { formatAccidentCount } from '../domain/format';
 import type { Coordinates, PickMode, RoutePoint, RouteSegment } from '../types';
 import { useZoomOutReset } from '../hooks/useZoomOutReset';
@@ -37,7 +36,7 @@ interface MapInteractionProps {
 }
 
 function ZoomOutReset() {
-	useZoomOutReset(DEFAULT_MAP_ZOOM);
+	useZoomOutReset(DEFAULT_MAP_ZOOM, MAX_MAP_ZOOM, KARLSRUHE_BOUNDS);
 	return null;
 }
 
@@ -166,7 +165,7 @@ export function RideMap({
 			center={KARLSRUHE_CENTER}
 			zoom={DEFAULT_MAP_ZOOM}
 			minZoom={DEFAULT_MAP_ZOOM}
-			maxZoom={19}
+			maxZoom={MAX_MAP_ZOOM}
 			maxBounds={KARLSRUHE_BOUNDS}
 			maxBoundsViscosity={1}
 			worldCopyJump={false}
@@ -223,10 +222,10 @@ export function RideMap({
 							center={[lat, lng]}
 							radius={5 + Math.min(count, 6)}
 							pathOptions={{
-								color: '#ffffff',
+								color: '#52625e',
 								weight: 2,
-								fillColor: colorForAccidents(count),
-								fillOpacity: 0.85,
+								fillColor: '#ffffff',
+								fillOpacity: 0.95,
 							}}
 						>
 							<Tooltip direction="top" offset={[0, -8]}>
@@ -235,9 +234,9 @@ export function RideMap({
 							<Popup>
 								<strong>{street}</strong>
 								<br />
-								{formatAccidentCount(count, 'registrierter Unfall', 'registrierte Unfälle')}
+								{category}
 								<br />
-								{category} · Datenstand {year}
+								Datenstand {year}
 							</Popup>
 						</CircleMarker>
 					);

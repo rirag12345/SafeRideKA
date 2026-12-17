@@ -104,7 +104,7 @@ export function RouteForm(props: RouteFormProps) {
 				disabled={props.loading !== null || !props.safestAvailable}
 				title={
 					props.safestAvailable
-						? 'Vergleicht mehrere Routen und wählt die mit den wenigsten Unfällen'
+						? 'Vergleicht mehrere Routen und zeigt die mit den wenigsten registrierten Unfällen'
 						: 'Ohne Unfalldaten nicht verfügbar'
 				}
 				startIcon={
@@ -112,7 +112,7 @@ export function RouteForm(props: RouteFormProps) {
 				}
 				sx={{ mt: 1.25, minHeight: 46 }}
 			>
-				{safestLoading ? 'Sicherste Route wird gesucht …' : 'Sicherste Route finden'}
+				{safestLoading ? 'Alternativen werden verglichen …' : 'Unfallbewusste Route finden'}
 			</Button>
 		</Box>
 	);

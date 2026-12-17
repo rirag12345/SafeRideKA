@@ -64,6 +64,7 @@ export function RoutePlannerSidebar({ planner, onCalculate }: RoutePlannerSideba
 					route={planner.route}
 					analysis={planner.analysis}
 					comparison={planner.comparison}
+					accidentPeriod={planner.accidentPeriod}
 				/>
 			)}
 			{/*<DataNote/>*/}
@@ -96,18 +97,19 @@ function Intro() {
 					letterSpacing: -2.4,
 				}}
 			>
-				Finde deinen
+				Wähle deinen
 				<br />
+				Weg{' '}
 				<Box
 					component="em"
 					sx={{ fontFamily: 'Georgia, serif', fontWeight: 400, color: 'primary.main' }}
 				>
-					sicheren
-				</Box>{' '}
-				Weg.
+					bewusst
+				</Box>
+				.
 			</Typography>
 			<Typography variant="body2" sx={{ mt: 2.5, mb: 3.75, maxWidth: 310, lineHeight: 1.6 }}>
-				Plane deine Route und erkenne Unfallhäufungen schon bevor du losfährst.
+				Vergleiche Routen und erkenne registrierte Unfallhäufungen, bevor du losfährst.
 			</Typography>
 		</Box>
 	);

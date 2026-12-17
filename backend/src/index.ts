@@ -1,17 +1,11 @@
 import { createApp } from './app';
 import { frontendDistPath, getDatabasePath, getServerConfig } from './config';
-import { openDatabase, seedDatabase } from './database';
+import { openDatabase } from './database';
 import { loadKarlsruheBoundary } from './resources';
 
 const serverConfig = getServerConfig();
 const boundary = loadKarlsruheBoundary();
 const database = openDatabase(getDatabasePath());
-try {
-	seedDatabase(database);
-} catch (error) {
-	database.close();
-	throw error;
-}
 const app = createApp({
 	database,
 	boundary,

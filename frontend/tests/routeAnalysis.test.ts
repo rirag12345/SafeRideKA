@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { accident } from '../../shared/tests/fixtures';
-import { ACCIDENT_RADIUS_METERS, colorForAccidents } from '../src/domain/accidentRisk';
-import { formatDistance, formatDuration } from '../src/domain/format';
+import {
+	ACCIDENT_RADIUS_METERS,
+	accidentPeriod,
+	colorForAccidents,
+} from '../src/domain/accidentRisk';
+import { formatDistance, formatDuration, formatYearRange } from '../src/domain/format';
 import { distanceToSegmentInMeters, pointBesideLine } from '../src/domain/geo';
 import { analyzeRoute } from '../src/domain/routeAnalysis';
 import type { Coordinates } from '../src/types';
@@ -95,4 +99,16 @@ test('distance and duration are formatted for German UI', () => {
 	assert.equal(formatDistance(1_250), '1,3 km');
 	assert.equal(formatDuration(59 * 60), '59 Min.');
 	assert.equal(formatDuration(75 * 60), '1 Std. 15 Min.');
+});
+
+test('the accident period spans the first to the last recorded year', () => {
+	assert.equal(accidentPeriod([]), null);
+	const years = [2023, 2021, 2024].map((year, index) => {
+		const feature = accident(`period-${index}`, 1);
+		feature.properties.year = year;
+		return feature;
+	});
+	assert.deepEqual(accidentPeriod(years), { firstYear: 2021, lastYear: 2024 });
+	assert.equal(formatYearRange(2021, 2024), '2021–2024');
+	assert.equal(formatYearRange(2024, 2024), '2024');
 });

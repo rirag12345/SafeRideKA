@@ -38,7 +38,7 @@ export function MapOverlays({
 				<Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
 					<Box>
 						<Typography variant="overline" sx={{ fontSize: 8, lineHeight: 1.4 }}>
-							Sicherheitsansicht
+							Unfalldaten
 						</Typography>
 						<Typography variant="subtitle2">Unfallpunkte</Typography>
 					</Box>
@@ -65,7 +65,7 @@ export function MapOverlays({
 				}}
 			>
 				<Typography variant="caption" sx={{ fontWeight: 700 }}>
-					Unfälle je Streckenabschnitt
+					Registrierte Unfälle je Streckenabschnitt
 				</Typography>
 				{analysisAvailable ? (
 					<Stack direction="row" sx={{ justifyContent: 'space-between', mt: 1.5 }}>
@@ -87,11 +87,12 @@ export function MapOverlays({
 					</Stack>
 				) : (
 					<Typography variant="caption" sx={{ display: 'block', mt: 1.5 }}>
-						Unfalldaten nicht verfügbar – keine Sicherheitsbewertung.
+						Unfalldaten nicht verfügbar – keine Auswertung.
 					</Typography>
 				)}
 				<Typography variant="caption" sx={{ display: 'block', mt: 1.25, fontSize: 8 }}>
-					Nur Unfälle direkt auf der Strecke (≤ {ACCIDENT_RADIUS_METERS} m)
+					Nur Unfälle direkt auf der Strecke (≤ {ACCIDENT_RADIUS_METERS} m). Grün heißt: keine
+					registrierten Unfälle – nicht: sicher.
 				</Typography>
 			</Paper>
 		</>

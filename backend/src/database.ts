@@ -3,7 +3,6 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseAccidentCollection } from '../../shared/src/accidents';
 import type { AccidentCollection, AccidentFeature } from '../../shared/src/types';
-import { loadSeedAccidents } from './resources';
 
 interface AccidentRecord {
 	id: string;
@@ -39,16 +38,6 @@ export function openDatabase(databasePath: string): Database.Database {
 		database.close();
 		throw error;
 	}
-}
-
-export function seedDatabase(database: Database.Database): void {
-	const count = database.prepare('SELECT COUNT(*) AS count FROM accidents').get() as {
-		count: number;
-	};
-
-	if (count.count > 0) return;
-
-	replaceAccidents(database, loadSeedAccidents().features);
 }
 
 export function replaceAccidents(database: Database.Database, features: AccidentFeature[]): void {

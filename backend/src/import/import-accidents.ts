@@ -4,10 +4,12 @@ import { getDatabasePath, projectRoot } from '../config';
 import { openDatabase, replaceAccidents } from '../database';
 import { loadKarlsruheBoundary } from '../resources';
 import { findSourceFiles, readBicycleAccidents } from './accidentSource';
+import { createStreetNameLookup, loadKarlsruheRoads } from './streetNames';
 
 async function importAccidents(sourceRoot: string): Promise<void> {
 	const databasePath = getDatabasePath();
 	const boundary = loadKarlsruheBoundary();
+	const streetNameFor = createStreetNameLookup(loadKarlsruheRoads());
 	const files = findSourceFiles(sourceRoot);
 	if (!files.length) {
 		throw new Error(`Keine CSV- oder TXT-Dateien unter ${sourceRoot}/YYYY gefunden.`);
@@ -15,7 +17,7 @@ async function importAccidents(sourceRoot: string): Promise<void> {
 
 	const accidents: AccidentFeature[] = [];
 	for (const file of files) {
-		const imported = await readBicycleAccidents(file, boundary);
+		const imported = await readBicycleAccidents(file, boundary, streetNameFor);
 		accidents.push(...imported);
 		console.log(`${file}: ${imported.length} Karlsruher Fahrradunfälle`);
 	}

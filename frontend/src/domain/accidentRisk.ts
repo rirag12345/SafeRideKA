@@ -1,3 +1,5 @@
+import type { AccidentFeature } from '../../../shared/src/types';
+
 /**
  * Maximum distance between an accident and the route line for the accident to count as being on
  * the travelled street. The route follows the OSM street centerline; an urban street including
@@ -17,4 +19,21 @@ export const RISK_LEVELS = [
 export function colorForAccidents(count: number): string {
 	const level = RISK_LEVELS.find(({ minAccidents }) => count >= minAccidents);
 	return (level ?? RISK_LEVELS[RISK_LEVELS.length - 1]).color;
+}
+
+export interface AccidentPeriod {
+	firstYear: number;
+	lastYear: number;
+}
+
+/** The years covered by the recorded accidents; `null` if there are none. */
+export function accidentPeriod(accidents: AccidentFeature[]): AccidentPeriod | null {
+	if (accidents.length === 0) return null;
+	let firstYear = Infinity;
+	let lastYear = -Infinity;
+	for (const { properties } of accidents) {
+		firstYear = Math.min(firstYear, properties.year);
+		lastYear = Math.max(lastYear, properties.year);
+	}
+	return { firstYear, lastYear };
 }

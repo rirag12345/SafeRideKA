@@ -35,6 +35,7 @@ function isKarlsruhe(record: Record<string, string>): boolean {
 export async function readBicycleAccidents(
 	file: string,
 	boundary: PolygonCollection,
+	streetNameFor?: (longitude: number, latitude: number) => string | undefined,
 ): Promise<AccidentFeature[]> {
 	const accidents: AccidentFeature[] = [];
 
@@ -76,7 +77,7 @@ export async function readBicycleAccidents(
 				year,
 				month: number('UMONAT'),
 				category: categoryNames[record.UKATEGORIE] ?? `Kategorie ${record.UKATEGORIE}`,
-				street: 'Straßenname nicht enthalten',
+				street: streetNameFor?.(longitude, latitude) ?? 'Straßenname nicht enthalten',
 			},
 			geometry: { type: 'Point', coordinates: [longitude, latitude] },
 		});

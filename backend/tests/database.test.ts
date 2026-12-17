@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { accident } from '../../shared/tests/fixtures';
-import { openDatabase, readAccidents, replaceAccidents, seedDatabase } from '../src/database';
+import { openDatabase, readAccidents, replaceAccidents } from '../src/database';
 
-test('database replacement is validated and transactional; seeding preserves existing data', () => {
+test('database replacement is validated and transactional', () => {
 	const database = openDatabase(':memory:');
 	try {
 		replaceAccidents(database, [accident()]);
-		seedDatabase(database);
 		assert.deepEqual(readAccidents(database).features, [accident()]);
 		assert.throws(() => replaceAccidents(database, [accident('bad', 0)]));
 		assert.deepEqual(readAccidents(database).features, [accident()]);
@@ -29,11 +28,10 @@ test('database replacement is validated and transactional; seeding preserves exi
 	}
 });
 
-test('an empty database is seeded with the bundled demo data', () => {
+test('a new database starts without accident data', () => {
 	const database = openDatabase(':memory:');
 	try {
-		seedDatabase(database);
-		assert.ok(readAccidents(database).features.length > 0);
+		assert.deepEqual(readAccidents(database).features, []);
 	} finally {
 		database.close();
 	}

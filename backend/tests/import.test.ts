@@ -7,12 +7,49 @@ import { test } from 'node:test';
 import { promisify } from 'node:util';
 import { openDatabase, readAccidents } from '../src/database';
 import { parseDelimitedLine, parseGermanNumber } from '../src/import/csv';
+import { createStreetNameLookup } from '../src/import/streetNames';
 
 test('CSV helpers handle quotes and German decimal commas', () => {
 	assert.deepEqual(parseDelimitedLine('a;"b;c";"d""e"'), ['a', 'b;c', 'd"e']);
 	assert.equal(parseGermanNumber('8,4'), 8.4);
 	assert.equal(parseGermanNumber(' '), undefined);
 	assert.equal(parseGermanNumber('x'), undefined);
+});
+
+test('street lookup picks the nearest unambiguous named road', () => {
+	const streetNameFor = createStreetNameLookup([
+		{
+			name: 'Teststraße',
+			coordinates: [
+				[8.4, 49],
+				[8.401, 49],
+			],
+		},
+	]);
+
+	assert.equal(streetNameFor(8.4005, 49.00005), 'Teststraße');
+	assert.equal(streetNameFor(8.4005, 49.001), undefined);
+});
+
+test('street lookup leaves intersections without a confidently nearest street unnamed', () => {
+	const streetNameFor = createStreetNameLookup([
+		{
+			name: 'Teststraße',
+			coordinates: [
+				[8.4, 49],
+				[8.401, 49],
+			],
+		},
+		{
+			name: 'Querstraße',
+			coordinates: [
+				[8.4005, 48.9995],
+				[8.4005, 49.0005],
+			],
+		},
+	]);
+
+	assert.equal(streetNameFor(8.4005, 49), undefined);
 });
 
 test('import requires only database configuration and rejects bad replacements without data loss', async () => {

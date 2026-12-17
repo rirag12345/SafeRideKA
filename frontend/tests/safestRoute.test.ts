@@ -5,8 +5,8 @@ import {
 	chooseSafestRoute,
 	compareRoutes,
 	MAX_DETOUR_FACTOR,
-	viaPointsBesideLine,
 	type RatedRoute,
+	viaPointsBesideLine,
 } from '../src/services/safestRoute';
 
 let nextLng = 8.3;
@@ -39,6 +39,8 @@ test('the standard route is kept unless a candidate has strictly fewer accidents
 	assert.deepEqual(compareRoutes(standard, standard), {
 		isStandardRoute: true,
 		standardAccidents: 3,
+		standardDistance: 1_000,
+		standardDuration: 240,
 		avoidedAccidents: 0,
 		extraDistance: 0,
 		extraDuration: 0,
@@ -70,6 +72,8 @@ test('comparison reports avoided accidents and extra distance and duration', () 
 	assert.deepEqual(compareRoutes(ratedRoute(5, 1_000, 240), ratedRoute(1, 1_250, 300)), {
 		isStandardRoute: false,
 		standardAccidents: 5,
+		standardDistance: 1_000,
+		standardDuration: 240,
 		avoidedAccidents: 4,
 		extraDistance: 250,
 		extraDuration: 60,
