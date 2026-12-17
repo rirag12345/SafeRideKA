@@ -14,7 +14,7 @@ export async function requestBicycleRoutes(
 	const coordinates = waypoints.map(({ lat, lng }) => `${lng},${lat}`).join(';');
 	const alternativesParameter = alternatives > 0 ? `&alternatives=${alternatives}` : '';
 	const response = await fetch(
-		`${environment.routingBaseUrl}/route/v1/driving/${coordinates}?overview=full&geometries=geojson&steps=false${alternativesParameter}`,
+		`${environment.routingBaseUrl}/route/v1/cycling/${coordinates}?overview=full&geometries=geojson&steps=false${alternativesParameter}`,
 		{ signal },
 	);
 
