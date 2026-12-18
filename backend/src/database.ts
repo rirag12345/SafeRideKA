@@ -15,7 +15,6 @@ export function openDatabase(databasePath: string): Database.Database {
 	const database = new Database(databasePath);
 	try {
 		database.pragma('journal_mode = WAL');
-		database.pragma('foreign_keys = ON');
 
 		database.exec(`
     CREATE TABLE IF NOT EXISTS accidents (
