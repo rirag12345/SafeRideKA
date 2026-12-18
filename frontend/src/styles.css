@@ -21,6 +21,11 @@ body,
 	font-size: 9px;
 }
 
+.ride-map .leaflet-bottom.leaflet-right {
+	right: auto;
+	left: 0;
+}
+
 .custom-marker-wrap {
 	background: transparent;
 	border: 0;

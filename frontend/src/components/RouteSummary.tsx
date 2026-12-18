@@ -1,9 +1,12 @@
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import {
 	Alert,
 	Box,
 	Chip,
 	Divider,
+	IconButton,
 	Paper,
+	Popover,
 	Stack,
 	Table,
 	TableBody,
@@ -12,6 +15,7 @@ import {
 	TableRow,
 	Typography,
 } from '@mui/material';
+import { useState } from 'react';
 import { ACCIDENT_RADIUS_METERS, type AccidentPeriod } from '../domain/accidentRisk';
 import {
 	formatAccidentCount,
@@ -31,14 +35,17 @@ interface RouteSummaryProps {
 	accidentPeriod: AccidentPeriod | null;
 }
 
+/** Tighter spacing so the sidebar still fits low desktop viewports without scrolling. */
+const LOW_VIEWPORT = '@media (min-width: 900px) and (max-height: 680px)';
+
 export function RouteSummary({ route, analysis, comparison, accidentPeriod }: RouteSummaryProps) {
 	const isAlternative = comparison !== null && !comparison.isStandardRoute;
 	return (
-		<Box component="section" sx={{ mt: 4 }} aria-label="Routenübersicht">
-			<Divider sx={{ mb: 3 }} />
+		<Box component="section" sx={{ mt: 3, [LOW_VIEWPORT]: { mt: 2 } }} aria-label="Routenübersicht">
+			<Divider sx={{ mb: 2, [LOW_VIEWPORT]: { mb: 1.5 } }} />
 			<Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
 				<Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-					Deine Route
+					{isAlternative ? 'Routenvergleich' : 'Deine Route'}
 				</Typography>
 				<Chip
 					size="small"
@@ -47,82 +54,94 @@ export function RouteSummary({ route, analysis, comparison, accidentPeriod }: Ro
 					variant={isAlternative ? 'filled' : 'outlined'}
 				/>
 			</Stack>
-			<Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', mt: 2.25 }}>
-				<Metric value={formatDuration(route.duration)} label="Fahrzeit" />
-				<Metric value={formatDistance(route.distance)} label="Entfernung" divided />
-			</Box>
-			{analysis ? (
-				<Paper
-					variant="outlined"
-					sx={{
-						display: 'flex',
-						alignItems: 'center',
-						gap: 1.5,
-						mt: 2.25,
-						p: 1.625,
-						borderColor: '#f2e0ba',
-						bgcolor: '#fffaf0',
-					}}
-				>
-					<Box
-						sx={{
-							display: 'grid',
-							placeItems: 'center',
-							flexShrink: 0,
-							width: 30,
-							height: 30,
-							borderRadius: 1.125,
-							bgcolor: '#e5a53c',
-							color: 'common.white',
-							fontFamily: 'serif',
-							fontWeight: 700,
-						}}
-					>
-						!
-					</Box>
-					<Stack spacing={0.25}>
-						<Typography variant="caption" sx={{ fontWeight: 700, color: '#5b4828' }}>
-							{formatAccidentCount(
-								analysis.nearbyAccidents,
-								'registrierter Unfall',
-								'registrierte Unfälle',
-							)}{' '}
-							entlang der Route
-						</Typography>
-						<Typography variant="caption" sx={{ color: '#9a8055' }}>
-							Direkt auf der Strecke (≤ {ACCIDENT_RADIUS_METERS} m) ·{' '}
-							{formatAccidentCount(analysis.affectedLocations, 'Stelle', 'Stellen')}
-						</Typography>
-					</Stack>
-				</Paper>
+			{isAlternative ? (
+				<ComparisonTable route={route} comparison={comparison} />
 			) : (
-				<Alert severity="warning" sx={{ mt: 2.25 }}>
-					Unfalldaten nicht verfügbar. Die Route ist noch nicht auf Unfallhäufungen geprüft.
-				</Alert>
+				<>
+					<Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', mt: 2 }}>
+						<Metric value={formatDuration(route.duration)} label="Fahrzeit" />
+						<Metric value={formatDistance(route.distance)} label="Entfernung" divided />
+					</Box>
+					{analysis ? (
+						<AccidentBox analysis={analysis} comparison={comparison} />
+					) : (
+						<Alert severity="warning" sx={{ mt: 2 }}>
+							Unfalldaten nicht verfügbar. Die Route ist noch nicht auf Unfallhäufungen geprüft.
+						</Alert>
+					)}
+				</>
 			)}
-			{comparison && <ComparisonNote route={route} comparison={comparison} />}
 			{analysis && <DataNote accidentPeriod={accidentPeriod} />}
 		</Box>
 	);
 }
 
-function ComparisonNote({ route, comparison }: { route: OsrmRoute; comparison: RouteComparison }) {
-	if (comparison.isStandardRoute) {
-		return (
-			<Alert severity="info" sx={{ mt: 1.5 }}>
-				{comparison.standardAccidents === 0
-					? 'Auf der Standardroute sind keine Unfälle registriert – es wurde keine Alternative gesucht.'
-					: 'Keine praktikable Alternative mit weniger registrierten Unfällen gefunden. Angezeigt wird die Standardroute.'}
-			</Alert>
-		);
-	}
-
+function AccidentBox({
+	analysis,
+	comparison,
+}: {
+	analysis: RouteAnalysis;
+	comparison: RouteComparison | null;
+}) {
 	return (
-		<Box sx={{ mt: 2.25 }}>
-			<Typography variant="caption" component="h3" sx={{ fontWeight: 700 }}>
-				Routenvergleich
-			</Typography>
-			<Table size="small" sx={{ mt: 0.75, '& td, & th': { px: 0.75, fontSize: 12 } }}>
+		<Paper
+			variant="outlined"
+			sx={{
+				display: 'flex',
+				alignItems: 'center',
+				gap: 1.5,
+				mt: 2,
+				p: 1.5,
+				borderColor: '#f2e0ba',
+				bgcolor: '#fffaf0',
+			}}
+		>
+			<Box
+				sx={{
+					display: 'grid',
+					placeItems: 'center',
+					flexShrink: 0,
+					width: 30,
+					height: 30,
+					borderRadius: 1.125,
+					bgcolor: '#e5a53c',
+					color: 'common.white',
+					fontFamily: 'serif',
+					fontWeight: 700,
+				}}
+			>
+				!
+			</Box>
+			<Stack spacing={0.25}>
+				<Typography variant="caption" sx={{ fontWeight: 700, color: '#5b4828' }}>
+					{formatAccidentCount(
+						analysis.nearbyAccidents,
+						'registrierter Unfall',
+						'registrierte Unfälle',
+					)}{' '}
+					entlang der Route
+				</Typography>
+				<Typography variant="caption" sx={{ color: '#9a8055' }}>
+					{comparison === null ? (
+						<>
+							Direkt auf der Strecke (≤ {ACCIDENT_RADIUS_METERS} m) ·{' '}
+							{formatAccidentCount(analysis.affectedLocations, 'Stelle', 'Stellen')}
+						</>
+					) : comparison.standardAccidents === 0 ? (
+						'Deshalb wurde keine Alternative gesucht.'
+					) : (
+						'Keine praktikable Alternative mit weniger registrierten Unfällen gefunden.'
+					)}
+				</Typography>
+			</Stack>
+		</Paper>
+	);
+}
+
+function ComparisonTable({ route, comparison }: { route: OsrmRoute; comparison: RouteComparison }) {
+	return (
+		<>
+			<Table size="small" sx={{ mt: 1.25, '& td, & th': { px: 0.75, fontSize: 12 } }}>
 				<TableHead>
 					<TableRow>
 						<TableCell>Route</TableCell>
@@ -153,44 +172,60 @@ function ComparisonNote({ route, comparison }: { route: OsrmRoute; comparison: R
 				</TableBody>
 			</Table>
 			<Typography variant="caption" component="p" sx={{ mt: 1, color: 'text.secondary' }}>
-				Unterschied der Alternative:{' '}
-				{formatSignedDifference(comparison.extraDuration, formatDuration)} ·{' '}
-				{formatSignedDifference(comparison.extraDistance, formatDistance)} ·{' '}
-				{formatAccidentCount(
-					comparison.avoidedAccidents,
-					'registrierter Unfall',
-					'registrierte Unfälle',
-				)}{' '}
-				weniger
+				Alternative: {formatSignedDifference(comparison.extraDuration, formatDuration)} |{' '}
+				{formatSignedDifference(comparison.extraDistance, formatDistance)} |{' '}
+				{formatSignedDifference(-comparison.avoidedAccidents, (count) =>
+					formatAccidentCount(count, 'Unfall', 'Unfälle'),
+				)}
 			</Typography>
-		</Box>
+		</>
 	);
 }
 
+/** One line that is always visible; the full explanation opens on demand to save space. */
 function DataNote({ accidentPeriod }: { accidentPeriod: AccidentPeriod | null }) {
-	if (!accidentPeriod) {
-		return (
-			<Alert severity="warning" sx={{ mt: 1.5 }}>
-				Es sind keine Unfalldaten importiert. Die Angabe „0 Unfälle“ sagt deshalb nichts über die
-				Strecke aus.
-			</Alert>
-		);
-	}
-
+	const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 	return (
-		<Typography
-			variant="caption"
-			component="p"
-			sx={{ mt: 1.5, color: 'text.secondary', lineHeight: 1.5 }}
-		>
-			<strong>
-				Datenbasis: polizeilich registrierte Fahrradunfälle{' '}
-				{formatYearRange(accidentPeriod.firstYear, accidentPeriod.lastYear)}.
-			</strong>{' '}
-			Wenige oder keine registrierten Unfälle bedeuten nicht automatisch eine sichere Strecke: Ohne
-			Verkehrsaufkommen ist keine Aussage zum Risiko pro Fahrt möglich, und nicht jeder Unfall wird
-			erfasst.
-		</Typography>
+		<>
+			<Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', mt: 1 }}>
+				<Typography variant="caption" sx={{ color: 'text.secondary' }}>
+					{accidentPeriod
+						? `Unfalldaten ${formatYearRange(accidentPeriod.firstYear, accidentPeriod.lastYear)}  | keine Aussage zur Sicherheit`
+						: 'Keine Unfalldaten importiert · „0 Unfälle“ ist nicht aussagekräftig'}
+				</Typography>
+				<IconButton
+					size="small"
+					aria-label="Hinweise zur Datenbasis"
+					onClick={(event) => setAnchor(event.currentTarget)}
+				>
+					<InfoOutlinedIcon fontSize="inherit" />
+				</IconButton>
+			</Stack>
+			<Popover
+				open={anchor !== null}
+				anchorEl={anchor}
+				onClose={() => setAnchor(null)}
+				anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+				transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+			>
+				<Typography variant="caption" component="p" sx={{ p: 2, maxWidth: 300, lineHeight: 1.5 }}>
+					{accidentPeriod ? (
+						<>
+							<strong>
+								Datenbasis: polizeilich registrierte Fahrradunfälle{' '}
+								{formatYearRange(accidentPeriod.firstYear, accidentPeriod.lastYear)}
+							</strong>
+							, gezählt direkt auf der Strecke (≤ {ACCIDENT_RADIUS_METERS} m).
+						</>
+					) : (
+						<strong>Es sind keine Unfalldaten importiert.</strong>
+					)}{' '}
+					Wenige oder keine registrierten Unfälle bedeuten nicht automatisch eine sichere Strecke:
+					Ohne Verkehrsaufkommen ist keine Aussage zum Risiko pro Fahrt möglich, und nicht jeder
+					Unfall wird erfasst.
+				</Typography>
+			</Popover>
+		</>
 	);
 }
 

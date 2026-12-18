@@ -8,6 +8,13 @@ interface RoutePlannerSidebarProps {
 	onCalculate: () => void;
 }
 
+/**
+ * On desktop the sidebar should fit the screen without scrolling, so the intro gives way on low
+ * viewports: first the padding shrinks, then the eyebrow and description and finally the headline disappear.
+ */
+const lowViewport = (maxHeight: number) =>
+	`@media (min-width: 900px) and (max-height: ${maxHeight}px)`;
+
 export function RoutePlannerSidebar({ planner, onCalculate }: RoutePlannerSidebarProps) {
 	return (
 		<Box
@@ -20,6 +27,8 @@ export function RoutePlannerSidebar({ planner, onCalculate }: RoutePlannerSideba
 				py: { xs: 3, sm: 4, md: 'clamp(24px, 3vw, 44px)' },
 				overflowY: { md: 'auto' },
 				overscrollBehavior: { md: 'contain' },
+				[lowViewport(920)]: { py: 3 },
+				[lowViewport(680)]: { py: 1.5 },
 			}}
 		>
 			<Intro />
@@ -74,7 +83,7 @@ export function RoutePlannerSidebar({ planner, onCalculate }: RoutePlannerSideba
 
 function Intro() {
 	return (
-		<Box>
+		<Box sx={{ [lowViewport(760)]: { display: 'none' } }}>
 			<Typography
 				variant="caption"
 				sx={{
@@ -83,6 +92,7 @@ function Intro() {
 					letterSpacing: '0.13em',
 					textTransform: 'uppercase',
 					color: 'primary.main',
+					[lowViewport(840)]: { display: 'none' },
 				}}
 			>
 				Fahrradnavigation für Karlsruhe
@@ -108,7 +118,16 @@ function Intro() {
 				</Box>
 				.
 			</Typography>
-			<Typography variant="body2" sx={{ mt: 2.5, mb: 3.75, maxWidth: 310, lineHeight: 1.6 }}>
+			<Typography
+				variant="body2"
+				sx={{
+					mt: 2,
+					mb: 3,
+					maxWidth: 310,
+					lineHeight: 1.6,
+					[lowViewport(840)]: { visibility: 'hidden', height: 0, mt: 0 },
+				}}
+			>
 				Vergleiche Routen und erkenne registrierte Unfallhäufungen, bevor du losfährst.
 			</Typography>
 		</Box>
