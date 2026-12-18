@@ -123,10 +123,7 @@ function AccidentBox({
 				</Typography>
 				<Typography variant="caption" sx={{ color: '#9a8055' }}>
 					{comparison === null ? (
-						<>
-							Direkt auf der Strecke (≤ {ACCIDENT_RADIUS_METERS} m) ·{' '}
-							{formatAccidentCount(analysis.affectedLocations, 'Stelle', 'Stellen')}
-						</>
+						<>Direkt auf der Strecke (≤ {ACCIDENT_RADIUS_METERS} m)</>
 					) : comparison.standardAccidents === 0 ? (
 						'Deshalb wurde keine Alternative gesucht.'
 					) : (
@@ -191,7 +188,7 @@ function DataNote({ accidentPeriod }: { accidentPeriod: AccidentPeriod | null })
 				<Typography variant="caption" sx={{ color: 'text.secondary' }}>
 					{accidentPeriod
 						? `Unfalldaten ${formatYearRange(accidentPeriod.firstYear, accidentPeriod.lastYear)}  | keine Aussage zur Sicherheit`
-						: 'Keine Unfalldaten importiert · „0 Unfälle“ ist nicht aussagekräftig'}
+						: 'Keine Unfalldaten importiert - „0 Unfälle“ ist nicht aussagekräftig'}
 				</Typography>
 				<IconButton
 					size="small"

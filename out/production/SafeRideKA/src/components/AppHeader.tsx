@@ -1,4 +1,4 @@
-import { Avatar, Box, Link, Stack, Typography } from '@mui/material';
+import { Avatar, Box, Link, Typography } from '@mui/material';
 import { BikeIcon } from './Icons';
 
 export function AppHeader() {
@@ -45,27 +45,6 @@ export function AppHeader() {
 					</Box>
 				</Typography>
 			</Link>
-			<Stack
-				direction="row"
-				spacing={1}
-				sx={{ alignItems: 'center', display: { xs: 'none', sm: 'flex' } }}
-			>
-				<Box
-					sx={{
-						width: 7,
-						height: 7,
-						borderRadius: '50%',
-						bgcolor: 'secondary.main',
-						boxShadow: '0 0 0 4px rgba(232,95,73,0.12)',
-					}}
-				/>
-				<Typography
-					variant="caption"
-					sx={{ fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase' }}
-				>
-					{/*Karlsruhe*/}
-				</Typography>
-			</Stack>
 		</Box>
 	);
 }
