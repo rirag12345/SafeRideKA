@@ -7,7 +7,7 @@
 		"dev": "concurrently -k -n backend,frontend \"npm:dev:backend\" \"npm:dev:frontend\"",
 		"dev:backend": "tsx watch backend/src/index.ts",
 		"dev:frontend": "vite",
-		"start": "tsx backend/src/index.ts",
+		"start": "npm run build && tsx backend/src/index.ts",
 		"import:accidents": "tsx backend/src/import/import-accidents.ts",
 		"typecheck": "node node_modules/@typescript/native/bin/tsc -p shared && node node_modules/@typescript/native/bin/tsc -p backend && node node_modules/@typescript/native/bin/tsc -p frontend && node node_modules/@typescript/native/bin/tsc -p tsconfig.json",
 		"test": "tsx --test \"shared/tests/*.test.ts\" \"backend/tests/*.test.ts\" \"frontend/tests/*.test.ts\"",

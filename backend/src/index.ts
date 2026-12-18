@@ -14,7 +14,9 @@ const app = createApp({
 });
 
 const server = app.listen(serverConfig.port, serverConfig.host, () => {
-	console.log(`SafeRideKA API listening on http://${serverConfig.host}:${serverConfig.port}`);
+	const baseUrl = `http://${serverConfig.host}:${serverConfig.port}`;
+	console.log(`SafeRideKA Frontend: ${baseUrl}`);
+	console.log(`SafeRideKA API: ${baseUrl}/api`);
 });
 
 function shutdown(): void {
