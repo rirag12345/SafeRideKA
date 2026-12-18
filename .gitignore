@@ -6,3 +6,4 @@ data/
 *.local
 Präsentation/*
 .idea/
+out/
