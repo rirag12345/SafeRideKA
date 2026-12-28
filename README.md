@@ -1,13 +1,17 @@
 # SafeRideKA
 
-Bicycle navigation for Karlsruhe built with TypeScript, React and Leaflet. Routes come from the
-public OSRM bike server and are colored by the number of recorded bicycle accidents on each
-segment, so riders can weigh a standard route against an accident-aware alternative. An accident counts only if it lies
-on the travelled street itself, i.e. within 15 m of the
-route line (street half-width plus position tolerance), so parallel streets and side streets are
-not attributed to the route.
+Accident-aware bicycle navigation for Karlsruhe, Germany. SafeRideKA colors a bike route by the
+number of recorded bicycle accidents on each segment and can suggest an alternative with fewer
+recorded accidents, so riders can weigh the detour themselves.
+
+Built with TypeScript, React, Leaflet, Express and SQLite. The user interface is in German.
+
+> SafeRideKA does not promise a "safest route". Recorded accidents are historical observations, not
+> a risk per ride: without traffic volumes, few or no recorded accidents do not mean a street is safe.
 
 ## Getting started
+
+Requires Node.js 22.13+ or 24+.
 
 ```bash
 cp .env.sample .env
@@ -15,75 +19,81 @@ npm install
 npm run dev
 ```
 
-| Command                      | Purpose                                                                    |
-| ---------------------------- | -------------------------------------------------------------------------- |
-| `npm run dev`                | Backend and frontend together (`dev:backend`, `dev:frontend` for one side) |
-| `npm run build && npm start` | Production build, served at `http://127.0.0.1:3001`                        |
-| `npm run typecheck`          | Type check with TypeScript 7                                               |
-| `npm run lint`               | ESLint                                                                     |
-| `npm test`                   | Tests for shared, backend and frontend                                     |
-| `npm run import:accidents`   | Import accident data from `data/<year>/`                                   |
+Open the URL printed by Vite (by default `http://localhost:5173`). The accident database starts
+empty; see [Accident data](#accident-data) for the import.
 
-If frontend and API run on different origins, set `VITE_API_BASE_URL` (API URL) and
-`CORS_ORIGINS` (comma-separated frontend origins) in `.env`.
+| Command                    | Purpose                                                                    |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `npm run dev`              | Backend and frontend together (`dev:backend`, `dev:frontend` for one side) |
+| `npm start`                | Production build, served at `http://127.0.0.1:3001`                        |
+| `npm run import:accidents` | Import accident data from `data/<year>/`                                   |
+| `npm test`                 | Tests for shared, backend and frontend                                     |
+| `npm run typecheck`        | Type check with TypeScript 7                                               |
+| `npm run lint`             | ESLint                                                                     |
+| `npm run format`           | Prettier                                                                   |
+
+All settings live in `.env`. If frontend and API run on different origins, set `VITE_API_BASE_URL`
+(API URL) and `CORS_ORIGINS` (comma-separated frontend origins).
+
+## Accident data
+
+Accident data is not part of this repository. To import it:
+
+1. Download the CSV files from the German [Unfallatlas](https://unfallatlas.statistikportal.de/).
+2. Place them in `data/<year>/`, e.g. `data/2024/` (CSV or TXT, `;`-separated).
+3. Run `npm run import:accidents`.
+
+The import keeps only bicycle accidents inside the Karlsruhe city boundary and replaces existing
+data atomically after validation. The Unfallatlas contains no street names, so they are derived from
+the bundled OpenStreetMap road geometry (snapshot from 2026-12-17): the nearest named road within
+25 m is used, and ambiguous cases at intersections stay unnamed. Names may therefore differ from
+those at the time of the accident.
+
+## How routes are rated
+
+- An accident counts if it lies within 15 m of the route line. This covers the travelled street
+  itself, but not parallel or side streets.
+- The accident-aware route ("Unfallbewusste Route") is the candidate with the fewest recorded
+  accidents; ties go to the shorter, then the faster route. It is shown next to the standard route
+  with duration, length and accidents.
+- Candidates are the standard OSRM route, up to three OSRM alternatives and, if the standard route
+  has accidents, detours via four points beside the direct line between start and destination.
+- Candidates that are more than 50 % longer than the standard route or ride a street back and forth
+  are discarded.
+- Accidents are only counted; severity and recency are not weighted.
 
 ## Project structure
 
 ```text
-frontend/   React/Leaflet app (Vite root)
+frontend/         React/Leaflet app (Vite root)
   src/api/        calls to the own backend
   src/services/   external services: Nominatim (geocoding), OSRM (routing)
   src/domain/     pure logic: route analysis, risk levels, formatting
   src/hooks/      React state
   src/components/ UI
-backend/    Express/SQLite API
+backend/          Express/SQLite API
   src/            app, routes, database, CSV import
-  resources/      city boundary (GeoJSON) and OSM road geometry
-shared/     contract between both sides: types, API routes, validation, geometry
+  resources/      city boundary and road geometry
+shared/           contract between both sides: types, API routes, validation, geometry
 ```
 
-Frontend and backend never import from each other; `shared` has no runtime-specific
-dependencies. ESLint enforces these boundaries. The backend provides all data via
-`/api/accidents` and `/api/boundary`.
+Frontend and backend never import from each other, and `shared` has no runtime-specific
+dependencies. ESLint enforces these boundaries.
 
-TypeScript 7 (`@typescript/native`, target `ES2025`) is used for type checking. The
-`typescript` package stays on 6.0 only because `typescript-eslint` does not support
-TypeScript 7 yet.
+Type checking uses TypeScript 7 (`@typescript/native`). The `typescript` package stays on 6.0 only
+because `typescript-eslint` does not support TypeScript 7 yet.
 
-## Accident data
+## External services
 
-The accident database starts empty. Real data from the German Unfallatlas can be placed in
-`data/<year>/` (CSV/TXT, `;`-separated) and imported with `npm run import:accidents`. The import
-keeps only bicycle accidents inside the Karlsruhe city boundary and replaces existing data
-atomically after validation. Street names are assigned locally from the bundled OSM road geometry:
-the nearest named road must be within 25 m, and close alternatives at intersections are left
-unnamed rather than guessed. The road snapshot is from 2026-12-17; historical street names and
-the exact accident location may differ from today's OSM data.
+Map tiles (OpenStreetMap), geocoding (Nominatim) and routing (OSRM) use public services, which
+receive the entered addresses and route points. Production use requires respecting their usage
+policies or running your own instances.
 
-The road geometry is derived from © OpenStreetMap contributors, available under the
-[Open Database License](https://www.openstreetmap.org/copyright). It was queried for named
-highways inside the Karlsruhe boundary with Overpass API.
+## License
 
-Each imported accident is a GeoJSON point feature:
+The code is licensed under the [MIT License](LICENSE). Data is licensed separately:
 
-```json
-{ "id": "unique-id", "count": 3, "year": 2025, "category": "Radverkehr", "street": "Street" }
-```
-
-## Notes
-
-- SafeRideKA supports more deliberate route decisions; it does not promise the "safest route".
-  Recorded accidents are historical observations, not a risk per ride: without traffic volumes,
-  few or no recorded accidents do not mean a street is safe. The UI therefore states the covered
-  years of the accident data and this limitation next to every result.
-- **Unfallbewusste Route** compares several candidate routes and shows the one with the fewest
-  recorded accidents (tie-break: distance, then duration) side by side with the standard route (duration, length,
-  recorded accidents), so the detour is visible. Candidates are the OSRM route
-  plus up to three OSRM alternatives and – if the standard route has accidents – routes via four
-  points beside the direct A–B line (±15 % and ±30 % of its length), requested one after another;
-  failed via requests are ignored. The standard route is kept unless a candidate has strictly
-  fewer accidents; candidates more than 50 % longer than the standard route or riding a street
-  back and forth are discarded. Accidents are only counted; severity and recency are not weighted
-  yet.
-- Map tiles (OpenStreetMap), geocoding (Nominatim) and routing (OSRM) use public services.
-  Production use requires respecting their usage policies or running own instances.
+- `backend/resources/` (city boundary and road geometry): © OpenStreetMap contributors,
+  [Open Database License](https://www.openstreetmap.org/copyright).
+- Unfallatlas data (not included): © Statistische Ämter des Bundes und der Länder,
+  [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0).

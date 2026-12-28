@@ -2,7 +2,12 @@
 	"name": "saferide-ka",
 	"private": true,
 	"version": "0.1.0",
+	"description": "Accident-aware bicycle navigation for Karlsruhe",
+	"license": "MIT",
 	"type": "module",
+	"engines": {
+		"node": "^22.13.0 || >=24"
+	},
 	"scripts": {
 		"dev": "concurrently -k -n backend,frontend \"npm:dev:backend\" \"npm:dev:frontend\"",
 		"dev:backend": "tsx watch backend/src/index.ts",

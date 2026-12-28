@@ -76,7 +76,6 @@ export function RoutePlannerSidebar({ planner, onCalculate }: RoutePlannerSideba
 					accidentPeriod={planner.accidentPeriod}
 				/>
 			)}
-			{/*<DataNote/>*/}
 		</Box>
 	);
 }
@@ -133,15 +132,3 @@ function Intro() {
 		</Box>
 	);
 }
-
-// function DataNote() {
-// 	return (
-// 		<Stack direction="row" spacing={1} sx={{alignItems: 'flex-start', mt: 3}}>
-// 			<Chip label="Demo" size="small" color="primary" variant="outlined"/>
-// 			<Typography variant="caption" sx={{color: 'text.secondary', lineHeight: 1.5}}>
-// 				Unfalldaten sind derzeit Beispieldaten. Vor einer Echt-Nutzung durch verifizierte Daten
-// 				ersetzen.
-// 			</Typography>
-// 		</Stack>
-// 	);
-// }
